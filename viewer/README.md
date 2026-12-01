@@ -73,9 +73,9 @@ names, for a container build made for some machine). `.github/workflows/viewer-l
 
 ### Version
 
-Ibasho numbers its releases itself: `indra/newview/VIEWER_VERSION.txt` holds MAJOR.MINOR.PATCH (`0.2.1`), and
+Ibasho numbers its releases itself: `indra/newview/VIEWER_VERSION.txt` holds MAJOR.MINOR.PATCH (`0.2.3`), and
 `configure.sh` sets the fourth part, the build number, to the number of commits in the Ibasho series on top
-of `BASE` (25 for the first release, `0.1.0.25`; 35 for `0.2.0.35`; 39 for `0.2.1.39`). Every change to the series, published or local, gives a
+of `BASE` (25 for the first release, `0.1.0.25`; 35 for `0.2.0.35`; 39 for `0.2.1.39`; 41 for `0.2.3.41`). Every change to the series, published or local, gives a
 different version, and the channel name "Ibasho" tells it apart from any Linden Lab viewer. Linden Lab's own
 version of the base (26.4.0) is named in About. Re-run `configure.sh` before a release build so the number is
 current; `build.ps1` warns if the tree has moved on since.
@@ -456,7 +456,10 @@ pages on the machine, so they wait for the person to allow them ([docs/api.md](.
 ## What changed in Linden Lab's files
 
 Each changed file says so in its header (what, and when) and marks the changed lines "Ibasho";
-`doc/IBASHO-CHANGES.txt` in the patched tree lists them all.
+`doc/IBASHO-CHANGES.txt` in the patched tree lists them all. One file differs from `BASE` by Linden Lab's own
+hand rather than Ibasho's: `llcommon/llprocess.cpp` has their later fix from `develop` (f88bb46b3, patch 40), as
+they wrote it, which double-buffers the stream to a LEAP child so a long reply written while the child is slow to
+read can't go out garbled.
 
 | File | Change |
 |---|---|
@@ -488,7 +491,7 @@ Each changed file says so in its header (what, and when) and marks the changed l
 | `llpanellogin.cpp`, `panel_login.xml` | the viewer's name and version on the login screen |
 | `strings.xml` (en; translations drop their overrides), `floater_about.xml` (likewise) | the app name "Ibasho"; About credits Linden Lab's viewer as the base, says who doesn't support it, drops the Havok, Kakadu and Siren14 lines |
 | `res/viewerRes.rc`, `viewer_manifest.py` | the executable `IbashoViewer.exe`, version resources, installer name |
-| `VIEWER_VERSION.txt` | `0.2.1` |
+| `VIEWER_VERSION.txt` | `0.2.3` |
 | `llversioninfo.cpp` | the Ibasho channel counts as a release channel (the menu bar's normal colour) |
 | `llappviewer.cpp`, `settings.xml`, `panel_preferences_setup.xml`, `notifications.xml` (en; translations drop their override), `viewer_manifest.py` | no update checks (Linden Lab's update service isn't asked), no release notes popping up, no update settings, a grid asking for a newer viewer doesn't point to Linden Lab's download; `build_data.json` names Ibasho and no update service |
 | `settings.xml` (`ReportBugURL`), `menu_viewer.xml`, `strings.xml` | Help > Report Bug opens Ibasho's issue tracker; Linden Lab's bug-reporting links gone; freeze and missing-file messages don't send people to Linden Lab's support |
@@ -545,6 +548,8 @@ New files, all under the LGPL 2.1: `ibashohooks.h`, `ibashocommon.{h,cpp}`, `iba
 | 37 | IbashoAgent parcel: my_voice says voice chat is on, not that it has connected |
 | 38 | Version: Ibasho 0.2.1 |
 | 39 | IbashoAgent findPlaces: place search as the directory does it, with the account's maturity access |
+| 40 | Double-buffer the stream to child processes: Linden Lab's own fix from `develop` (f88bb46b3), as they wrote it |
+| 41 | Version: Ibasho 0.2.3 |
 
 ## License and trademarks
 
