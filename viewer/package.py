@@ -72,7 +72,9 @@ What to tell people, as Linden Lab's Third Party Viewer Policy asks:
   (IbashoMaxPayment, IbashoMaxSessionSpend, IbashoMaxUploadCost);
 - it can change the avatar's profile (about text, picture) and display name by program;
 - hideAvatars leaves chosen avatars out of what the window shows (locally, as "Do not render" does);
-- streamUI keeps other people's words off the window.
+- streamUI keeps other people's words off the window;
+- it can answer, place and join voice calls by program; in calls the microphone stays off unless
+  IbashoCallMic is on (Linden Lab's viewer opens it by itself in a one-to-one call).
 
 Files: settings, logs and chat logs go to %APPDATA%\\Ibasho, the cache to %LOCALAPPDATA%\\Ibasho.
 Uninstalling: delete this folder, %APPDATA%\\Ibasho and %LOCALAPPDATA%\\Ibasho. Nothing else is installed.
@@ -111,7 +113,9 @@ What to tell people, as Linden Lab's Third Party Viewer Policy asks:
   (IbashoMaxPayment, IbashoMaxSessionSpend, IbashoMaxUploadCost);
 - it can change the avatar's profile (about text, picture) and display name by program;
 - hideAvatars leaves chosen avatars out of what the window shows (locally, as "Do not render" does);
-- streamUI keeps other people's words off the window.
+- streamUI keeps other people's words off the window;
+- it can answer, place and join voice calls by program; in calls the microphone stays off unless
+  IbashoCallMic is on (Linden Lab's viewer opens it by itself in a one-to-one call).
 
 Files: settings, logs, chat logs, the saved login and the cache go to ~/.ibasho (or IBASHO_USER_DIR if set).
 Uninstalling: delete this folder and ~/.ibasho. Nothing else is installed.

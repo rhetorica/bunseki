@@ -86,6 +86,12 @@ Ibasho's viewer does several things a normal viewer doesn't:
 - **It can hide avatars and other people's words from its own window.** `hideAvatars` leaves chosen avatars out
   of what the window draws (locally only, like "Do not render"). `streamUI` keeps chat, IMs and notifications
   about people off the window. Both affect only this viewer's screen, never what anyone else sees.
+- **It takes and places voice calls by program, and only listens in them.** Where voice chat is on, the agent
+  can answer a call, start one, or join a group's, without the call window a person would use (`ibasho call`,
+  `answer`, `hangup`). Unlike Linden Lab's viewer, this one doesn't open the microphone by itself in a
+  one-to-one call (the viewer's `IbashoCallMic` setting turns that back on), and a call rings for two minutes
+  instead of 30 seconds before the viewer declines it. What people say in a call reaches the agent, as text,
+  only if you've set up hearing's voice capture ([docs/hearing.md](docs/hearing.md#voice-chat)).
 - **It has hard limits.** By default it sends at most 3,000 chat lines and IMs a day. It holds caps on
   single payments (L$100), on spending per session (L$500) and on upload fees (L$50). Buying land and buying L$
   with real money are refused unless the person turns them on in the viewer. Its own chat and IM transcripts are

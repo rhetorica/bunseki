@@ -137,7 +137,9 @@ Some of what this viewer does would surprise a person who expects a normal viewe
 Party Viewer Policy asks that it be said where you get it: a program can control it completely over LEAP;
 spectator mode ignores the local mouse and keyboard; it can pay L$, buy objects and pay upload fees without a
 confirmation dialog (within the caps below); `hideAvatars` leaves chosen avatars out of what the window
-shows (locally only, as "Do not render" does); `streamUI` keeps other people's words off the window.
+shows (locally only, as "Do not render" does); `streamUI` keeps other people's words off the window; it can
+answer, place and join voice calls by program, and keeps the microphone off in them unless `IbashoCallMic` is
+on (Linden Lab's viewer opens it by itself in a one-to-one call).
 
 ### Limits
 
