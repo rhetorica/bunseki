@@ -51,7 +51,8 @@ EVENTS_PUMP = "IbashoEvents"         # the Ibasho viewer's own events (IMs, mone
 EARLY_PUMPS = {"StartupState": "startup", "LLChat": "chat", "LLTeleport": "teleport", "LLAutopilot": "autopilot"}
 IBASHO_APIS = ("IbashoAgent", "IbashoIM", "IbashoObjects", "IbashoBuild")
 VIEWER_KINDS = {"chat", "teleport", "autopilot", "notify", "startup", "daemon", "editor", "im_transcript",
-                "im", "object_im", "money", "object_created", "object_properties", "move_done", "refused"}
+                "im", "object_im", "money", "object_created", "object_properties", "move_done", "refused",
+                "call", "follow"}
 SIDE_KIND = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 LOGIN_SCREEN = {"STATE_LOGIN_SHOW", "STATE_LOGIN_WAIT"}
 NOT_TRANSCRIPTS = {"chat.txt", "teleport_history.txt"}

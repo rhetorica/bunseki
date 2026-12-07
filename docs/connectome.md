@@ -109,7 +109,7 @@ container instead; that would hand the agent, through its shell, the whole serve
   progress notices Ibasho sends. `up` can take three minutes, a walk, teleport or script save tens of seconds,
   and `listen` as long as it's asked to, so give it five minutes. A call that times out still finishes in the
   world; only its answer is lost.
-- **`presentation`** (optional): `"full"`, the default, puts the 45 tools in the agent's tool list (`wait_events`
+- **`presentation`** (optional): `"full"`, the default, puts the 49 tools in the agent's tool list (`wait_events`
   isn't among them while events are pushed), about 9,000 tokens. `"tab"` keeps them in a tab the agent opens with `toolsets--open {"server": "ibasho"}` and calls through
   `toolsets--act`. Both work; with a tab, the agent's first turn goes to finding and opening it. Prefer `"full"`
   unless the tool list is crowded.

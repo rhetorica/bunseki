@@ -53,8 +53,9 @@ Linden Lab's Scripted Agent Policy allows at most 5,000 messages per calendar da
 agents. Ibasho's defaults stay well under that:
 
 - **3,000 a day and 20 a minute** (`caps.messages_per_day`, `caps.messages_per_minute`). The count covers local
-  chat on channel 0, IMs, group and conference messages, friendship and teleport offers, and gives. Chat to
-  scripts on other channels and dialog answers aren't messages to anyone, so they don't count.
+  chat on channel 0, IMs, group and conference messages, friendship and teleport offers, gives, and starting a
+  voice call (it rings people). Chat to scripts on other channels, dialog answers and answering a call aren't
+  messages to anyone, so they don't count.
 - The day is Second Life time (Pacific), which is how Linden Lab counts. The Ibasho viewer keeps its own count of
   chat lines and IMs under the same cap, so restarts don't reset it.
 - The config refuses a daily cap over 4,500, to keep a margin under Linden Lab's 5,000.

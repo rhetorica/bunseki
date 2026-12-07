@@ -11,8 +11,9 @@ the MCP server, `ibasho raw` or another program on the HTTP API. Two layers:
 - the hard rules, which hold for everything, added or not (docs: README "Safety defaults"):
   - messages: a daily count (Second Life time, shared by everything on this install) well under Linden Lab's
     5,000, and a per-minute rate, over what reaches people: local chat (channel 0), IMs and group messages, as the
-    Ibasho viewer counts them against its own `IbashoMaxMessagesPerDay`, plus friendship and teleport offers and
-    gives, which the viewer doesn't count. Chat to scripts on other channels and dialog answers aren't messages;
+    Ibasho viewer counts them against its own `IbashoMaxMessagesPerDay`, plus friendship and teleport offers,
+    gives and starting a voice call (it rings people), which the viewer doesn't count. Chat to scripts on other
+    channels, dialog answers and answering a call aren't messages;
   - money: a cap per payment, per login and per day; uploads get a max cost the viewer enforces; no buying L$,
     no buying land, no granting objects permission to take L$;
   - maturity: never raised past the configured rating;
@@ -169,14 +170,17 @@ ALLOWED: dict[str, dict[str, str | None]] = {
         "balance", "pay", "give", "attach", "detach", "attachPoints", "offerFriendship", "offerTeleport",
         "requestTeleport", "joinGroup", "leaveGroup", "activateGroup", "setHome", "parcel", "people", "friends",
         "names", "upload", "uploadMesh", "wearables", "createWearable", "editWearable", "rebake", "move", "stop",
-        "probeGround", "messages")),
+        "follow", "following", "probeGround", "messages")),
         # a name search like the viewer's avatar picker, reading a profile, reading one of my notecards, a region
         # looked up on the map, and the directory's place search, within the person's maturity setting (viewers
         # that have them); my own profile and display name, whatever the agent chooses to put there
         "findAvatars": "_find_avatars", "profile": "_profile", "readNotecard": "_read_notecard",
         "findRegion": "_find_region", "findPlaces": "_find_places", "setProfile": "_set_profile",
         "setDisplayName": "_set_display_name"},
-    "IbashoIM": dict.fromkeys(("send", "sessions", "history", "markRead", "leave", "conference")),
+    # ...and voice calls (viewers from 0.2.4): starting or joining one, answering one that rings, leaving it. The
+    # microphone isn't theirs to open: the viewer keeps it off in calls (IbashoCallMic is the person's).
+    "IbashoIM": dict.fromkeys(("send", "sessions", "history", "markRead", "leave", "conference", "call", "answer",
+                               "hangUp", "calls")),
     "IbashoObjects": dict.fromkeys(("nearby", "get", "find", "request", "buy", "select", "deselect", "selection")),
     "IbashoBuild": dict.fromkeys(("create", "modify", "duplicate", "rez", "link", "unlink", "take", "delete",
                                   "returnObjects")),
@@ -313,8 +317,8 @@ UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}
 
 MESSAGE_OPS = {
     ("LLChatBar", "sendChat"), ("GroupChat", "sendGroupIM"), ("IbashoIM", "send"), ("IbashoIM", "conference"),
-    ("IbashoAgent", "offerFriendship"), ("IbashoAgent", "offerTeleport"), ("IbashoAgent", "requestTeleport"),
-    ("IbashoAgent", "give"),
+    ("IbashoIM", "call"), ("IbashoAgent", "offerFriendship"), ("IbashoAgent", "offerTeleport"),
+    ("IbashoAgent", "requestTeleport"), ("IbashoAgent", "give"),
 }
 UPLOAD_OPS = {("IbashoAgent", "upload"), ("IbashoAgent", "uploadMesh")}
 # Ops that take a path on this machine: (read or write, the keys holding paths). Writes go to the pictures folder

@@ -65,6 +65,9 @@ TAGS = {
     "ibasho:offer": "Someone offers something: a teleport, friendship, an item, a group; answered with respond.",
     "ibasho:question": "A notification asking the avatar to choose (respond answers it).",
     "ibasho:payment": "L$ paid to the avatar.",
+    "ibasho:call": "A voice call: one ringing for the avatar (the answer tool takes or declines it), or the call "
+                   "it's in connecting or ending.",
+    "ibasho:follow": "Whoever the avatar is following went out of view, or the following ended.",
     "ibasho:refused": "Ibasho's caps or the viewer's limits refused something the avatar tried.",
     "ibasho:script-error": "An error from a script in one of the avatar's own objects.",
     "ibasho:teleport": "A teleport that failed.",
@@ -101,8 +104,8 @@ MANIFEST = {
         MESSAGES: {"description": "IMs: from people and objects at once; a group's as a digest every couple of "
                                   "minutes, at once when the avatar is named or talking there.",
                    "uses": ["pushEvents"], "tagOntology": ONTOLOGY},
-        NOTICES: {"description": "Script dialogs, offers, payments, refusals by the caps, errors from the "
-                                 "avatar's own scripts, a lost connection, and other notices.",
+        NOTICES: {"description": "Script dialogs, offers, payments, voice calls ringing, refusals by the caps, "
+                                 "errors from the avatar's own scripts, a lost connection, and other notices.",
                   "uses": ["pushEvents"], "tagOntology": ONTOLOGY},
         STATUS: {"description": "Before each inference, one line: where the avatar is and who's near. Never "
                                 "reads the conversation.",
@@ -177,6 +180,10 @@ def classify(w: Wake) -> tuple[str, list[str]]:
         if name in ANSWERABLE:
             return NOTICES, ["chat:addressed", "ibasho:question"]
         return NOTICES, ["chat:system", "ibasho:notice"]
+    if k == "call":
+        if d.get("state") == "ringing":
+            return NOTICES, ["chat:addressed", "ibasho:call", "ibasho:avatar"]
+        return NOTICES, ["chat:system", "ibasho:call"]
     if k == "refused":
         return NOTICES, ["chat:system", "ibasho:refused"]
     if k == "editor":
@@ -205,7 +212,7 @@ def push_params(w: Wake, grid: str, unread_addressed: bool = False) -> tuple[str
     origin: dict = {"grid": grid, "event": kind, "seq": w.seq}   # not "kind": a key the host keeps for itself
     d = (w.event or {}).get("data") or {}
     author = (str(d.get("from_id") or d.get("object_id") or ""), str(d.get("from") or "")) if w.event else w.who
-    if kind in ("chat", "im", "object_im") and author and author[0]:
+    if kind in ("chat", "im", "object_im", "call") and author and author[0]:
         origin["authorId"], origin["authorName"] = author
     elif w.digest == "object" and author:
         origin["authorId"], origin["authorName"] = author

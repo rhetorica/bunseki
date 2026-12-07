@@ -182,6 +182,18 @@ lines in about 1.3 s each with small.en on 4 CPUs.
 
 The agent hears voice the way a person in the room would; it doesn't speak in voice (Ibasho has no voice output).
 
+**Calls.** With viewer 0.2.4 or later the agent can take and place voice calls: one to one, a group's, a
+conference (`ibasho call`, `answer`, `hangup`; a call ringing is a `call` event, which wakes `ibasho watch`).
+A call's sound plays on the same output device as nearby voice, so with `voice_device` set it comes through
+as `heard` events with `via: voice`; without voice capture the agent is in the call and hears nothing. While
+it's in a call it's out of nearby voice, as anyone is. The agent's side of a call is silent: there's no voice
+output, and the viewer keeps the microphone off in calls, where Linden Lab's viewer opens it by itself in a
+one-to-one call (so a call the agent answers doesn't put this machine's microphone on the line; the viewer's
+`IbashoCallMic` setting is the person's to change). People who call can be answered in IM. Calls need voice
+chat on in the viewer; with it off, callers aren't told anything and nothing rings. Calls were checked on a
+private test grid with made-up invitations, as far as ringing, answering, declining and hanging up go; a
+whole call on Second Life's voice servers, and hearing one, haven't been tried yet (0.2.4).
+
 ## Privacy and consent
 
 What hearing produces is the most sensitive data Ibasho handles: other people's speech, as text.

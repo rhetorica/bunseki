@@ -73,9 +73,9 @@ names, for a container build made for some machine). `.github/workflows/viewer-l
 
 ### Version
 
-Ibasho numbers its releases itself: `indra/newview/VIEWER_VERSION.txt` holds MAJOR.MINOR.PATCH (`0.2.3`), and
+Ibasho numbers its releases itself: `indra/newview/VIEWER_VERSION.txt` holds MAJOR.MINOR.PATCH (`0.2.4`), and
 `configure.sh` sets the fourth part, the build number, to the number of commits in the Ibasho series on top
-of `BASE` (25 for the first release, `0.1.0.25`; 35 for `0.2.0.35`; 39 for `0.2.1.39`; 41 for `0.2.3.41`). Every change to the series, published or local, gives a
+of `BASE` (25 for the first release, `0.1.0.25`; 35 for `0.2.0.35`; 39 for `0.2.1.39`; 41 for `0.2.3.41`; 43 for `0.2.4.43`). Every change to the series, published or local, gives a
 different version, and the channel name "Ibasho" tells it apart from any Linden Lab viewer. Linden Lab's own
 version of the base (26.4.0) is named in About. Re-run `configure.sh` before a release build so the number is
 current; `build.ps1` warns if the tree has moved on since.
@@ -151,6 +151,9 @@ Settings, persisted, changeable in the viewer's debug settings or over LEAP (`LL
 | `IbashoMaxMessagesPerDay` | 3000 | outgoing local chat lines (channel 0) and IMs per day, by Second Life time date; 0 = no limit |
 | `IbashoAllowLandBuy` | off | the Buy Land window works only when on |
 | `IbashoAllowCurrencyBuy` | off | buying L$ with real money works only when on |
+| `IbashoCallMic` | off | a one-to-one voice call turns the microphone on by itself, as in Linden Lab's viewer; off, it stays off until someone presses Speak |
+| `IbashoCallRingTime` | 120 | seconds a one-to-one voice call rings before the viewer declines it by itself; 0 = until it's answered |
+| `IbashoFollowLostTime` | 120 | seconds `IbashoAgent follow` waits for someone who went out of view |
 
 The limits are checked where the viewer sends, so they hold for the APIs and for the viewer's own windows
 driven by clicks and keys over LEAP alike: the pay window, the buy window and parcel passes are within the
@@ -213,6 +216,15 @@ The viewer creates it at startup, so a client can listen from the start. Every e
   duplicate calls), `modify_error` if the requested modifications failed.
 - `object_properties`: answers to `IbashoObjects request`.
 - `move_done`: the end of an `IbashoAgent move` (below).
+- `call`: a voice call (`IbashoIM`, below), by `state`. `ringing`: someone is calling, or a call started in a
+  group or a conference of mine: `session_id`, `session_type` (p2p, group, conference), `session_name`,
+  `from_id`, `from`, `voice` (false for a conference invitation without voice). `calling`, `connected`: the call
+  I'm in: `session_id`, `session_type`, `session_name`, `other_id`, `dir` (in: one I answered). `ended`: with a
+  `reason`: `declined` or `missed` (it rang out) for one that was ringing, `closed` if its session went away;
+  `hung up`, `failed` or `not connected` for the one I was in, and `mine: true` when `hangUp` ended it.
+- `follow`: an `IbashoAgent follow` (below), by `state`: `lost` (they went out of view; `looking_for` seconds
+  left to come back), `found`, `ended` with a `reason` (stop, replaced, sat, stuck, lost, locked); each with
+  `id`, `name`, `secs`, and `dist` and `pos` while they're in view.
 - `refused`: `what`, `reason`, when a limit refused something (above; `what` is `browser` for the built-in
   browser).
 
@@ -227,6 +239,24 @@ Instant messages: person to person, group chat, conferences.
   `session` as `sessions` lists it, the messages oldest first; doesn't mark them read.
 - `markRead {session_id}`, `leave {session_id}`
 - `conference {ids, message?}` -> `{session_id}` once the server has started it.
+
+Voice calls (from 0.2.4), where voice chat is on. In Linden Lab's viewer an incoming call is a window, and
+starting one is a button in the IM window; these do the same over LEAP, and `call` events (above) say how a call
+goes. Being in a call leaves nearby voice until the call ends. The microphone stays off in calls unless
+`IbashoCallMic` is on: Linden Lab's viewer opens it by itself in a one-to-one call.
+
+- `call {to | group_id | session_id | ids}` -> `{session_id}`: start or join a call with an avatar (one to
+  one), in a group of mine, in an open group or conference session, or as a new conference with `ids`. It
+  replies once the server has started the session (`{error}` if it doesn't within 20 s, as on a grid without
+  voice); calling someone whose call is ringing answers it.
+- `answer {session_id?, accept=true}` -> `{session_id, accepted}`: accept or decline a call that is ringing
+  (`session_id` isn't needed while only one is), as the window's buttons do. A one-to-one call rings for
+  `IbashoCallRingTime` seconds, then is declined (`ended`, `missed`); Linden Lab's own 30-second timer ran only
+  while the window was drawn, so it is off. A group's or a conference's stays until it's answered.
+- `hangUp {session_id?}` -> `{session_id, was_in_call}`: leave the call I'm in. The IM session stays open.
+- `calls` -> `{voice, mic, current?: {session_id, session_type, session_name, other_id, dir, state}, ringing:
+  [{session_id, session_type, session_name, from_id, from, voice, secs}]}`: `voice` is whether voice chat is on,
+  `mic` whether the microphone is open. `sessions` marks the session whose call I'm in with `call`.
 
 ### IbashoObjects
 
@@ -391,7 +421,19 @@ Moving and the ground:
   Replies at once `{id, pos, region, heading, sitting, flying, secs}`, or at the end with `wait`; the end also
   posts `{event: "move_done", id, reason (time stop replaced locked), secs, moved (metres, straight line),
   pos, region, heading, sitting, flying}`.
-- `stop` -> `{was_moving, ...}`
+- `stop` -> `{was_moving, was_following, ...}`: ends a move, and a follow.
+- `follow {id, distance=2.5, fly=true}` -> `{following: true, id, name, distance, fly, dist, pos}` (from 0.2.4):
+  keep walking after an avatar (or any object) in view until told to stop. Linden Lab's follow autopilot
+  (`LLAgent startFollowPilot`) is a single walk: it ends on reaching its stop distance, after 1.5 seconds in all
+  of not closing in (someone walking away at the same pace runs that out), or when the leader leaves view.
+  `follow` sets it off again whenever they get more than `distance` metres (0.5 to 30) away, runs when well
+  behind, and flies when they do unless `fly` is false; it stands the avatar up first. It ends with `stop`, a
+  `move`, a walk started over LEAP (`LLAgent startAutoPilot`), another `follow`, on sitting down, when about 8
+  seconds leave it no nearer and nowhere else (stuck), or when they stay out of view (a teleport, a logout, too
+  far) for `IbashoFollowLostTime` seconds; back in view sooner, it carries on, so taking their teleport offer
+  picks the following up again. `follow` events (above) say when they're lost, found, and when it ends.
+- `following` -> `{following: false}` or `{following: true, id, name, distance, fly, secs, state (near, moving,
+  lost), dist, pos}`
 - `probeGround {points: [[x, y], ...], top?, depth=40}` -> `{feet, points: [{terrain, water, hit}]}`: what's
   underfoot at up to 256 points (region coordinates), for a walk that stops short of a drop or water. `terrain`
   is the ground height, `water` the region's water height, `hit` the highest object surface found casting down
@@ -465,7 +507,9 @@ read can't go out garbled.
 |---|---|
 | `llui/llfloater.cpp` | `gIbashoFloaterVisibility`: newview can hold a floater hidden (`streamUI`) |
 | `lluilistener.cpp` | `UI.call` with an unknown function replies `{error}` instead of stopping the viewer; replies `{}` on success when asked |
-| `llimview.cpp` | hooks: incoming session IMs (after mute filtering) and outgoing ones; outgoing IMs count toward the daily message limit |
+| `llimview.cpp` | hooks: incoming session IMs (after mute filtering) and outgoing ones; outgoing IMs count toward the daily message limit; incoming voice calls and their answers go to `IbashoIM`, and the call window's own 30-second timer is off (`IbashoCallRingTime` decides) |
+| `llvoicechannel.cpp` | a one-to-one voice call doesn't turn the microphone on by itself unless `IbashoCallMic` |
+| `llagentlistener.cpp` | `LLAgent` `startAutoPilot`, `startFollowPilot` and `stopAutoPilot` end an `IbashoAgent follow` |
 | `llimprocessing.cpp` | hook: IMs from objects |
 | `llselectmgr.cpp` | hooks: `ObjectProperties` and `ObjectPropertiesFamily` replies (fill the object cache); the buy window's purchases within the spending caps |
 | `llviewerobjectlist.cpp` | hook: objects created selected (ours arriving) |
@@ -491,7 +535,7 @@ read can't go out garbled.
 | `llpanellogin.cpp`, `panel_login.xml` | the viewer's name and version on the login screen |
 | `strings.xml` (en; translations drop their overrides), `floater_about.xml` (likewise) | the app name "Ibasho"; About credits Linden Lab's viewer as the base, says who doesn't support it, drops the Havok, Kakadu and Siren14 lines |
 | `res/viewerRes.rc`, `viewer_manifest.py` | the executable `IbashoViewer.exe`, version resources, installer name |
-| `VIEWER_VERSION.txt` | `0.2.3` |
+| `VIEWER_VERSION.txt` | `0.2.4` |
 | `llversioninfo.cpp` | the Ibasho channel counts as a release channel (the menu bar's normal colour) |
 | `llappviewer.cpp`, `settings.xml`, `panel_preferences_setup.xml`, `notifications.xml` (en; translations drop their override), `viewer_manifest.py` | no update checks (Linden Lab's update service isn't asked), no release notes popping up, no update settings, a grid asking for a newer viewer doesn't point to Linden Lab's download; `build_data.json` names Ibasho and no update service |
 | `settings.xml` (`ReportBugURL`), `menu_viewer.xml`, `strings.xml` | Help > Report Bug opens Ibasho's issue tracker; Linden Lab's bug-reporting links gone; freeze and missing-file messages don't send people to Linden Lab's support |
@@ -550,6 +594,8 @@ New files, all under the LGPL 2.1: `ibashohooks.h`, `ibashocommon.{h,cpp}`, `iba
 | 39 | IbashoAgent findPlaces: place search as the directory does it, with the account's maturity access |
 | 40 | Double-buffer the stream to child processes: Linden Lab's own fix from `develop` (f88bb46b3), as they wrote it |
 | 41 | Version: Ibasho 0.2.3 |
+| 42 | IbashoIM voice calls (call, answer, hangUp, calls) and IbashoAgent follow |
+| 43 | Version: Ibasho 0.2.4 |
 
 ## License and trademarks
 

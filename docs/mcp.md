@@ -65,7 +65,7 @@ notification every 10 seconds, and some clients keep waiting because of it. Wher
 (Codex's `tool_timeout_sec`, Claude Code's `MCP_TOOL_TIMEOUT` environment variable, in milliseconds, Connectome's
 `requestTimeoutMs`), set it to a few minutes. If a call does time out, the action still finishes in the world; only its answer is lost.
 
-**How many tools.** There are 46 (45 while events are pushed to an MCPL client, which doesn't get `wait_events`),
+**How many tools.** There are 50 (49 while events are pushed to an MCPL client, which doesn't get `wait_events`),
 about 9,000 tokens of tool descriptions. Some clients limit how many tools they pass to the model across all
 servers; most let you switch off the ones you don't need.
 
@@ -83,8 +83,9 @@ given by name, by id, or by the first few characters of an id, as with the comma
 | **Seeing** | `look` (where I am, who and what is near, what happened since the last look, and a picture), `view` (a picture looking one way, or at an object), `overhead` (from above, with a grid of region coordinates; `map` for the ground tinted by owner and parcel edges), `cam` (a picture of an object from an orbiting camera), `objects`, `object` (one object in full, as JSON), `people`, `parcel`, `sky` (my own sky: sunrise, midday, sunset, midnight, or the region's) |
 | **Hearing** | `wait_events` (below), `listen` (local chat gathered over a while, for talks and conversations), `ims` (conversations, unread first), `im_log` (one conversation; marks it read), `quiet` (leave a chatty object out for a while) |
 | **Talking** | `say` (local chat, or a channel for scripts), `im` (anyone near, known or recent, or anyone at all by username) |
+| **Voice calls** | `call` (start or join one with a person, a group or a conference; alone, the call I'm in and calls ringing), `answer` (take or decline one that rings), `hangup`. Viewer 0.2.4 or later, with voice chat on; the agent listens (through hearing, when it captures voice) and has no voice of its own ([hearing.md](hearing.md#voice-chat)) |
 | **People** | `friend` (offer friendship), `profile` (someone's names, and with a viewer that reads profiles their about text, picks and groups; my own by default), `set_profile` (my about text, its picture, my display name) |
-| **Moving** | `walk` (checks for drops and water first, steps round people), `move` (hold movement keys; also steers vehicles), `tp` (a region and coordinates, or a SLURL), `places` (the grid's place search as the account, else Second Life's web search, or its Destination Guide: where each place is, with a SLURL for `tp`), `touch`, `sit`, `stand` |
+| **Moving** | `walk` (checks for drops and water first, steps round people), `follow` (keep walking after someone until told to stop; viewer 0.2.4 or later), `move` (hold movement keys; also steers vehicles), `tp` (a region and coordinates, or a SLURL), `places` (the grid's place search as the account, else Second Life's web search, or its Destination Guide: where each place is, with a SLURL for `tp`), `touch`, `sit`, `stand` |
 | **Dialogs and offers** | `respond` (a notification by its id or its first characters: press a `button` by name or label, or give a `response` for forms), `dialog` (press a button on the latest script dialog, or answer its text box) |
 | **Making** | `create_prim`, `modify_prims`, `link`, `delete`, `take`, `rez`, `inventory`, `script_save` (the script's text in `source`; it compiles and reports errors), `notecard` (read one of my notecards, anywhere), `give`, `outfit` (my outfits, or wear one) |
 | **Money** | `pay`, `buy` |

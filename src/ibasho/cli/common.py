@@ -409,6 +409,29 @@ def humanize(ctx: Ctx, text: str) -> str:
 
 
 CHAT_TYPES = {0: " whispers", 2: " shouts", 8: " (to you)"}
+CALL_ENDS = {"missed": "missed: it rang out and was declined", "declined": "declined", "failed": "failed",
+             "hung up": "hung up", "not connected": "never connected", "closed": "its session closed"}
+
+
+def fmt_call(d: dict) -> str:
+    """A voice call (the Ibasho viewer's `call` events, and the entries of `IbashoIM calls`)."""
+    st = d.get("session_type") or "?"
+    name = d.get("session_name")
+    where = f"call[{st}{f' {name!r}' if name and st != 'p2p' else ''} s:{short(d.get('session_id'))}]"
+    state = d.get("state")
+    if state == "ringing":
+        who = f"{d.get('from') or '?'} ({short(d.get('from_id'))})"
+        what = {"p2p": "is calling", "group": "started a voice call in the group"}.get(st, "asks me into a call")
+        if d.get("voice") is False:
+            what = "asks me into a conference (text)"
+        return f"{where} ringing: {who} {what}; `answer` takes it, `answer --decline` doesn't"
+    if state == "ended":
+        why = CALL_ENDS.get(str(d.get("reason")), str(d.get("reason") or ""))
+        return f"{where} ended ({why}{', by me' if d.get('mine') else ''})"
+    with_ = f" with {name!r}" if name and st == "p2p" else ""
+    if state == "calling":
+        return f"{where} joining{with_}" if d.get("dir") == "in" else f"{where} calling{with_}: not connected yet"
+    return f"{where} {state}{with_}"
 
 
 def fmt_event(ctx: Ctx | None, e: dict) -> str:
@@ -455,6 +478,17 @@ def fmt_event(ctx: Ctx | None, e: dict) -> str:
         return f"refused ({d.get('what')}): {reason[:200]}"
     if k == "move_done":
         return f"move ended ({d.get('reason')}) after {d.get('secs', 0):.1f}s, {d.get('moved', 0):.1f} m"
+    if k == "call":
+        return fmt_call(d)
+    if k == "follow":
+        who = f"{d.get('name') or '?'} ({short(d.get('id'))})"
+        where = f", {d['dist']:.0f} m away at {[round(v, 1) for v in d.get('pos') or []]}" if "dist" in d else ""
+        if d.get("state") == "lost":
+            return (f"follow: {who} is out of view (teleported, logged off, or too far); following again if they're "
+                    f"back within {d.get('looking_for', 120)} s")
+        if d.get("state") == "found":
+            return f"follow: {who} is back in view{where}; following"
+        return f"follow ended ({d.get('reason')}) after {d.get('secs', 0):.0f}s: {who}{where}"
     if k == "notify":
         form = d.get("form") or []
         btns = [f"{b.get('name')}={b.get('text')!r}" for b in form if isinstance(b, dict) and b.get("type") == "button"]

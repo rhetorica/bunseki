@@ -228,10 +228,10 @@ def build(config: str | None = None, bridge=None):
     server = MCPServer("ibasho", version=__version__, instructions=INSTRUCTIONS, log_level="WARNING")
     waiter = Waiter(bridge)
 
-    def tool(read_only: bool = False, destructive: bool = False):
+    def tool(read_only: bool = False, destructive: bool = False, name: str | None = None):
         ann = ToolAnnotations(read_only_hint=read_only, destructive_hint=destructive if not read_only else None,
                               open_world_hint=True)
-        return server.tool(annotations=ann, structured_output=False)
+        return server.tool(name=name, annotations=ann, structured_output=False)
 
     async def call(context: Context, cmd: list[str] | None = None, job=None, pictures: bool = False):
         """Run in a worker thread, telling the client every 10 s that it's still going (clients that support
@@ -409,6 +409,25 @@ def build(config: str | None = None, bridge=None):
         print it)."""
         return await call(context, argv("im", to, text))
 
+    @tool(name="call")   # `call` here is the helper every tool runs its command through
+    async def voice_call(context: Context, who: list[str] | None = None):
+        """Start or join a voice call (needs voice chat on in the viewer): `who` is one person, a group, or an open
+        conversation (as for im), or several people for a conference call. It rings them; an event says when it
+        connects or ends. Without `who`: the call I'm in and calls ringing for me. My microphone stays off in
+        calls: I hear the others (as `heard` events, when hearing captures voice) and they don't hear me."""
+        return await call(context, argv("call", *(who or [])))
+
+    @tool()
+    async def answer(context: Context, session: str | None = None, decline: bool = False):
+        """Take a voice call that is ringing (a `call ... ringing` event), or decline it. session: which, when
+        more than one rings (its s:... id or the caller's name). A one-to-one call rings for two minutes."""
+        return await call(context, argv("answer", session, decline=decline))
+
+    @tool()
+    async def hangup(context: Context):
+        """Leave the voice call I'm in; back to nearby voice."""
+        return await call(context, argv("hangup"))
+
     @tool()
     async def friend(context: Context, who: str, message: str = ""):
         """Offer someone friendship (as for im: someone near, known or recent, or anyone by username). Their
@@ -453,6 +472,20 @@ def build(config: str | None = None, bridge=None):
                    force=force)
         if fly is not None:
             cmd.append("--fly" if fly else "--no-fly")
+        return await call(context, cmd)
+
+    @tool()
+    async def follow(context: Context, who: str | None = None, distance: float = 2.5, fly: bool = True,
+                     stop: bool = False):
+        """Keep walking after someone in view (name or id) until stop=true, a walk or move, or sitting down:
+        whenever they get further than `distance` metres I go after them, running when well behind, flying when
+        they do (fly=false: stay on the ground). If they go out of view (a teleport, a logout) an event says so, and
+        the following picks up again if they're back within two minutes. Without `who`: whom I'm following."""
+        if stop:
+            return await call(context, argv("follow", stop=True))
+        cmd = argv("follow", who, distance=float(distance) if who else None)
+        if who and not fly:
+            cmd.insert(1, "--no-fly")
         return await call(context, cmd)
 
     @tool()

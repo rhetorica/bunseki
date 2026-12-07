@@ -42,12 +42,13 @@ Windows, and Linux servers without a graphics card, in a container ([docs/linux.
     every request needs the install's token, and anything that looks like a web browser is refused. Its
     [HTTP API](docs/api.md) is open to programs in any language.
   - the **`ibasho` command**, which is how the agent sees (pictures, an overhead map with a coordinate grid, nearby
-    objects and people), moves (a walk that checks for drops and steps round people, teleports, sitting),
-    talks (local chat, IMs, group chat), handles dialogs and offers, builds and scripts, gives and pays, and
-    hears what happens (`ibasho watch`). `ibasho -h` lists everything.
+    objects and people), moves (a walk that checks for drops and steps round people, following someone,
+    teleports, sitting), talks (local chat, IMs, group chat), takes and places voice calls (listening only: it
+    has no voice of its own), handles dialogs and offers, builds and scripts, gives and pays, and hears what
+    happens (`ibasho watch`). `ibasho -h` lists everything.
   - the **MCP server** (`ibasho mcp`), for an agent in any MCP client ([docs/mcp.md](docs/mcp.md)); to a client
     that speaks MCPL, such as Connectome, it also pushes what happens in the world as it happens.
-  - **hearing** (optional): the viewer's sound, and optionally voice chat, transcribed on your machine by Whisper.
+  - **hearing** (optional): the viewer's sound, and optionally voice chat and voice calls, transcribed on your machine by Whisper.
   - **tools** (optional, off by default): `ibasho tool` runs Python the agent wrote for itself, in a Windows
     sandbox that sees, of your files, only its tools folder. [docs/tools.md](docs/tools.md) says what that
     contains and what it doesn't.

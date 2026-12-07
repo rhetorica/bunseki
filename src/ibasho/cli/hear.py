@@ -106,6 +106,11 @@ def wake_worthy(e: dict, me: str | None, money_events: bool = False) -> bool:
         return not d.get("success", True)
     if k == "refused":
         return True
+    if k == "call":   # a call ringing, one that connected, one that ended other than by my hanging up
+        return d.get("state") in ("ringing", "connected") or (d.get("state") == "ended" and not d.get("mine"))
+    if k == "follow":   # whoever I follow went out of view, or the follow ended without my ending it
+        return d.get("state") == "lost" or (d.get("state") == "ended"
+                                            and d.get("reason") not in ("stop", "replaced", "sat"))
     if k == "editor":   # errors from scripts in my objects (some regions send them as debug-channel lines)
         return d.get("method") == "runtime.error" or \
             (d.get("method") == "runtime.debug" and (d.get("params") or {}).get("channel") == "debug")

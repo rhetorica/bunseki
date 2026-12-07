@@ -16,7 +16,8 @@ from ..config import MATURITY
 from ..api import ApiError
 from ..places import looks_like_slurl, parse_slurl
 from ..policy import button_base
-from .common import Ctx, Fail, humanize, is_uuid, name_of, names, need_ibasho, position, resolve, rid, short
+from .common import (Ctx, Fail, fmt_call, humanize, is_uuid, name_of, names, need_ibasho, position, resolve, rid,
+                     short)
 
 MAX_CHAT = 1000   # Second Life cuts chat lines at 1023 bytes
 
@@ -71,7 +72,25 @@ def register(sub):
     p.add_argument("--nowait", action="store_true")
     p.add_argument("--force", action="store_true", help="skip the drop probe")
     p.set_defaults(fn=move)
-    sub.add_parser("stop", help="end a move now").set_defaults(fn=stop)
+    sub.add_parser("stop", help="end a move now, and stop following").set_defaults(fn=stop)
+    p = sub.add_parser("follow", help="keep walking after someone until `stop` (or a walk, a move, sitting down); "
+                                      "without WHO, say whom I'm following")
+    p.add_argument("who", nargs="?", help="someone in view: a name (display or user name), an avatar's id or its "
+                                          "first characters; or an object's id")
+    p.add_argument("--distance", type=float, default=2.5, help="how near to keep, in metres (0.5 to 30)")
+    p.add_argument("--no-fly", dest="fly", action="store_false", help="stay on the ground when they fly")
+    p.add_argument("--stop", action="store_true", help="stop following (as `stop` does)")
+    p.set_defaults(fn=follow)
+    p = sub.add_parser("call", help="start or join a voice call with someone, a group or an open conference "
+                                    "(needs voice chat on); without WHO, the call I'm in and calls ringing")
+    p.add_argument("who", nargs="*", help="as for `im`: a name, an avatar id, a group, or a session (s:...); "
+                                          "several people make a conference call")
+    p.set_defaults(fn=call)
+    p = sub.add_parser("answer", help="take a voice call that is ringing (or --decline it)")
+    p.add_argument("session", nargs="?", help="which, when more than one rings: its s:... id, or the caller's name")
+    p.add_argument("--decline", action="store_true", help="decline it instead")
+    p.set_defaults(fn=answer)
+    sub.add_parser("hangup", help="leave the voice call I'm in (back to nearby voice)").set_defaults(fn=hangup)
     p = sub.add_parser("tp", help="teleport to REGION X Y Z, or to a SLURL (maps.secondlife.com/secondlife/..., "
                                   "secondlife://...)")
     p.add_argument("region", help="a region's name, or a SLURL (its coordinates are used unless X Y Z follow)")
@@ -357,7 +376,154 @@ def move(ctx: Ctx, a):
 def stop(ctx: Ctx, a):
     need_ibasho(ctx, "stop")
     r = ctx.api.op("IbashoAgent", "stop")
-    print(("stopped; " if r.get("was_moving") else "wasn't moving; ") + fmt_where(r))
+    was = [w for w, k in (("moving", "was_moving"), ("following", "was_following")) if r.get(k)]
+    print((f"stopped {' and '.join(was)}; " if was else "wasn't moving; ") + fmt_where(r))
+
+
+def need_op(ctx: Ctx, api: str, op: str, what: str):
+    need_ibasho(ctx, what)
+    if not ctx.api.has_op(api, op):
+        raise Fail(f"{what} needs Ibasho viewer 0.2.4 or later (this one has no {api} {op}); `ibasho viewer update` "
+                   "puts in a newer one")
+
+
+def fmt_follow(r: dict) -> str:
+    who = f"{r.get('name') or 'an object'} ({short(r.get('id'))})"
+    where = f"{r['dist']:.1f} m away" if "dist" in r else "out of view"
+    return f"{who}, {where}; keeping within {r.get('distance', 0):g} m" + ("" if r.get("fly", True) else ", on foot")
+
+
+def follow(ctx: Ctx, a):
+    need_op(ctx, "IbashoAgent", "follow", "follow")
+    api = ctx.api
+    if a.stop:
+        return stop(ctx, a)
+    if not a.who:
+        r = api.op("IbashoAgent", "following")
+        print(f"following {fmt_follow(r)} ({r.get('state')})" if r.get("following") else "not following anyone")
+        return
+    kind, who = resolve(ctx, a.who, ("avatar", "object"), lookup="none")
+    try:
+        r = api.op("IbashoAgent", "follow", {"id": who, "distance": a.distance, "fly": a.fly})
+    except ApiError as e:
+        if "not in view" not in str(e):
+            raise
+        raise Fail(f"{a.who} isn't in view (not in this place, or too far to see), so there's no one to walk "
+                   "after; `people` shows who is near") from None
+    print(f"following {fmt_follow(r)}; until `stop`, a walk or a move, or sitting down. `watch` says if I lose "
+          "them or get stuck")
+
+
+# ---------- voice calls ----------
+
+def call(ctx: Ctx, a):
+    need_op(ctx, "IbashoIM", "call", "call")
+    api = ctx.api
+    if not a.who:
+        return calls(ctx)
+    if len(a.who) > 1:
+        ids = []
+        for w in a.who:
+            _, i = resolve(ctx, w, ("avatar",))
+            ids.append(i)
+        args, label = {"ids": ids}, f"a conference of {len(ids)}"
+    else:
+        kind, i = resolve(ctx, a.who[0], ("session", "group", "avatar"))
+        sessions = api.op("IbashoIM", "sessions").get("sessions", [])
+        ringing = api.op("IbashoIM", "calls").get("ringing", [])
+        if kind is None:   # a full id: a session if one has it (open, or ringing), else an avatar
+            known = {s["session_id"] for s in sessions} | {c["session_id"] for c in ringing}
+            kind = "session" if i in known else "avatar"
+        label = ""
+        if kind == "avatar":
+            n = names(ctx, [i]).get(i)
+            if not n:
+                raise Fail(f"no avatar has id {i}; not called")
+            label = name_of(n)
+        elif kind == "session":
+            label = next((s["name"] for s in sessions if s["session_id"] == i), "")
+        args = {{"session": "session_id", "group": "group_id", "avatar": "to"}[kind]: i}
+        label = f"{kind}{' ' + repr(label) if label else ''}"
+    try:
+        r = api.op("IbashoIM", "call", args, timeout=30)
+    except ApiError as e:
+        if "voice chat is off" in str(e):
+            raise Fail("voice chat is off in the viewer, so there are no calls; the person running Ibasho turns "
+                       "it on (docs/hearing.md, Voice chat)") from None
+        raise
+    sid = r.get("session_id")
+    # a call that can't start fails within a moment; one that rings goes on until they answer
+    end, state = time.time() + 4, None
+    since = api.seq() - 20
+    while time.time() < end and state not in ("connected", "ended"):
+        for e in api.events(since, wait=1, kinds=["call"]):
+            since = max(since, e["seq"])
+            if e["data"].get("session_id") == sid:
+                state = e["data"].get("state")
+                why = e["data"].get("reason")
+    if state == "ended":
+        raise Fail(f"the call to {label} didn't start ({why}) s:{short(sid)}")
+    print(f"{'in a call with' if state == 'connected' else 'calling'} {label} s:{short(sid)}"
+          + ("" if state == "connected" else "; `watch` says when it connects or ends") + ". " + mic_note(ctx))
+
+
+def mic_note(ctx: Ctx) -> str:
+    """What the others in a call hear of me: nothing, unless the person has the viewer's microphone open."""
+    try:
+        mic = ctx.api.op("IbashoIM", "calls").get("mic")
+    except ApiError:
+        mic = None
+    if mic:
+        return ("The viewer's microphone is open (its push-to-talk is off, or Speak is on): people in the call hear "
+                "this machine's microphone")
+    return "My microphone is off: they won't hear me; what they say comes through hearing, if it captures voice"
+
+
+def calls(ctx: Ctx):
+    r = ctx.api.op("IbashoIM", "calls")
+    if not r.get("voice"):
+        print("voice chat is off in the viewer: no calls come in, and none can be started (the person running "
+              "Ibasho turns it on: docs/hearing.md, Voice chat)")
+        return
+    cur = r.get("current")
+    print(fmt_call(cur) if cur else "not in a call (nearby voice)")
+    for c in r.get("ringing") or []:
+        print(fmt_call({**c, "state": "ringing"}) + f" ({c.get('secs', 0):.0f} s ago)")
+    if r.get("mic"):
+        print("the microphone is open: whoever is in voice with me hears this machine's microphone")
+
+
+def answer(ctx: Ctx, a):
+    need_op(ctx, "IbashoIM", "answer", "answer")
+    api = ctx.api
+    ringing = api.op("IbashoIM", "calls").get("ringing") or []
+    if not ringing:
+        raise Fail("no call is ringing (one that rang out was declined: `events --kinds call --text`)")
+    pick = ringing
+    if a.session:
+        want = a.session.strip().lower().removeprefix("s:")
+        pick = [c for c in ringing if str(c.get("session_id")).startswith(want)
+                or str(c.get("from_id")).startswith(want)
+                or want in str(c.get("from") or "").lower() or want in str(c.get("session_name") or "").lower()]
+        if not pick:
+            raise Fail(f"no ringing call matches {a.session!r}; ringing: "
+                       + "; ".join(fmt_call({**c, "state": "ringing"}) for c in ringing))
+    if len(pick) > 1:
+        raise Fail("more than one call is ringing; say which: "
+                   + "; ".join(fmt_call({**c, "state": "ringing"}) for c in pick))
+    c = pick[0]
+    api.op("IbashoIM", "answer", {"session_id": c["session_id"], "accept": not a.decline})
+    who = f"{c.get('from') or '?'} ({short(c.get('from_id'))})"
+    if a.decline:
+        print(f"declined the call from {who}")
+    else:
+        print(f"answered {who}'s call s:{short(c['session_id'])}; `hangup` leaves it. " + mic_note(ctx))
+
+
+def hangup(ctx: Ctx, a):
+    need_op(ctx, "IbashoIM", "hangUp", "hangup")
+    r = ctx.api.op("IbashoIM", "hangUp")
+    print(f"left the call s:{short(r.get('session_id'))}" if r.get("was_in_call") else "wasn't in a call")
 
 
 def tp_target(a) -> tuple[str, float, float, float]:
