@@ -277,3 +277,37 @@ async def test_set_profile_and_outfit_are_tools(world):
     r = await call(w, "outfit", name="Casual", library=True, add=True)
     sent = w.viewer.sent("LLAppearance", "wearOutfit")[-1]
     assert sent["folder_name"] == "Casual" and sent["append"] is True
+
+
+async def test_follow_and_calls_are_tools(world):
+    w = world
+    ada, session = "ada0ada0-0000-4000-8000-00000000ada0", "5e5510a0-0000-4000-8000-000000005e55"
+    w.viewer.extra_ops = {"IbashoAgent": ["follow", "following", "stop", "friends"],
+                          "IbashoIM": ["call", "answer", "hangUp", "calls"]}
+    w.connect()
+    h = w.viewer.handlers
+    h[("LLAgent", "getGroups")] = lambda d: {"groups": []}
+    h[("IbashoAgent", "friends")] = lambda d: {"friends": []}
+    h[("IbashoAgent", "people")] = lambda d: {"people": [{"id": ada, "display_name": "Ada Test", "dist": 3.0}]}
+    h[("IbashoObjects", "nearby")] = lambda d: {"objects": []}
+    h[("IbashoObjects", "find")] = lambda d: {"ids": []}
+    h[("IbashoAgent", "follow")] = lambda d: {"following": True, "id": d["id"], "name": "Ada Test",
+                                              "distance": d["distance"], "fly": d["fly"], "dist": 3.0}
+    h[("IbashoAgent", "stop")] = lambda d: {"was_moving": False, "was_following": True, "pos": [1, 2, 3], "heading": 0}
+    r = await call(w, "follow", who="Ada", fly=False)
+    assert not r.is_error and "following Ada Test" in text_of(r) and "on foot" in text_of(r), text_of(r)
+    assert w.viewer.sent("IbashoAgent", "follow")[-1]["fly"] is False
+    assert "stopped following" in text_of(await call(w, "follow", stop=True))
+    ringing = {"session_id": session, "session_type": "p2p", "session_name": "Ada Test", "from_id": ada,
+               "from": "Ada Test", "voice": True, "secs": 2.0}
+    h[("IbashoIM", "calls")] = lambda d: {"voice": True, "mic": False, "ringing": [ringing]}
+    h[("IbashoIM", "answer")] = lambda d: {"session_id": d["session_id"], "accepted": d["accept"]}
+    h[("IbashoIM", "hangUp")] = lambda d: {"session_id": session, "was_in_call": True}
+    h[("IbashoIM", "call")] = lambda d: {"session_id": session}
+    assert "ringing: Ada Test" in text_of(await call(w, "call"))
+    assert "declined the call" in text_of(await call(w, "answer", decline=True))
+    assert w.viewer.sent("IbashoIM", "answer")[-1]["accept"] is False
+    r = await call(w, "call", who="Ada")      # one name as text, or several as a list
+    assert not r.is_error and "calling avatar" in text_of(r), text_of(r)
+    assert w.viewer.sent("IbashoIM", "call")[-1]["to"] == ada
+    assert "left the call" in text_of(await call(w, "hangup"))

@@ -410,12 +410,12 @@ def build(config: str | None = None, bridge=None):
         return await call(context, argv("im", to, text))
 
     @tool(name="call")   # `call` here is the helper every tool runs its command through
-    async def voice_call(context: Context, who: list[str] | None = None):
+    async def voice_call(context: Context, who: str | list[str] | None = None):
         """Start or join a voice call (needs voice chat on in the viewer): `who` is one person, a group, or an open
         conversation (as for im), or several people for a conference call. It rings them; an event says when it
         connects or ends. Without `who`: the call I'm in and calls ringing for me. My microphone stays off in
         calls: I hear the others (as `heard` events, when hearing captures voice) and they don't hear me."""
-        return await call(context, argv("call", *(who or [])))
+        return await call(context, argv("call", *([who] if isinstance(who, str) else who or [])))
 
     @tool()
     async def answer(context: Context, session: str | None = None, decline: bool = False):
