@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import time
 
-from ibasho import config as config_mod
-from ibasho.eventlog import EventLog, involves
-from ibasho.policy import ViewerState
+from bunseki import config as config_mod
+from bunseki.eventlog import EventLog, involves
+from bunseki.policy import ViewerState
 
 from conftest import write_config
 from test_units import IN, make_policy, note
@@ -38,7 +38,7 @@ def test_login_pumps_and_own_listeners(tmp_path):
     assert not pol.check("_command", {"op": "listen", "source": "LLXMLRPCTransaction", "listener": "x"}, out).ok
     assert not pol.check("_command", {"op": "listen", "source": "LLXMLRPCTransaction", "listener": "x"}, IN).ok
     assert pol.check("_command", {"op": "getAPIs"}, out).ok
-    assert not pol.check("_command", {"op": "stoplistening", "source": "LLChat", "listener": "ibasho_LLChat"}, IN).ok
+    assert not pol.check("_command", {"op": "stoplistening", "source": "LLChat", "listener": "bunseki_LLChat"}, IN).ok
     assert not pol.check("LLViewerControl", {"op": "vars", "group": "Global"}, IN).ok
     assert not pol.check("LLViewerControl", {"op": "set", "group": "PerAccount", "key": "LogNearbyChat",
                                              "value": True}, IN).ok

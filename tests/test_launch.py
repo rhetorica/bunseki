@@ -7,7 +7,7 @@ from pathlib import PureWindowsPath
 
 import pytest
 
-from ibasho import launch
+from bunseki import launch
 
 
 def viewer_split(raw: str) -> list[str]:
@@ -70,21 +70,21 @@ def args_after_exe(cmdline: str) -> list[str]:
 
 def test_plain_paths(tmp_path):
     py = tmp_path / "venv" / "Scripts" / "pythonw.exe"
-    stub = tmp_path / "venv" / "Lib" / "site-packages" / "ibasho" / "stub.py"
+    stub = tmp_path / "venv" / "Lib" / "site-packages" / "bunseki" / "stub.py"
     cwd, value = launch.leap_command(py, stub, posix=False)
-    assert cwd == py.parent and value == "pythonw.exe ../Lib/site-packages/ibasho/stub.py"
+    assert cwd == py.parent and value == "pythonw.exe ../Lib/site-packages/bunseki/stub.py"
     cmd = launch.windows_cmdline(["C:/Program Files/Viewer/viewer.exe", "--leap", value, "--grid", "x", "--autologin"])
     args = args_after_exe(cmd)
     assert args == ["--leap", value, "--grid", "x", "--autologin"]
-    assert leap_tokens(args[1]) == ["pythonw.exe", "../Lib/site-packages/ibasho/stub.py"]
+    assert leap_tokens(args[1]) == ["pythonw.exe", "../Lib/site-packages/bunseki/stub.py"]
 
 
 def test_spaces_in_the_stub_path(tmp_path):
     py = tmp_path / "a" / "Scripts" / "pythonw.exe"
-    stub = tmp_path / "My Projects" / "ibasho" / "stub.py"
+    stub = tmp_path / "My Projects" / "bunseki" / "stub.py"
     cwd, value = launch.leap_command(py, stub, posix=False)
     args = args_after_exe(launch.windows_cmdline(["v.exe", "--leap", value]))
-    assert leap_tokens(args[1]) == ["pythonw.exe", "../../My Projects/ibasho/stub.py"]
+    assert leap_tokens(args[1]) == ["pythonw.exe", "../../My Projects/bunseki/stub.py"]
 
 
 def test_quotes_are_refused():

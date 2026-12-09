@@ -1,4 +1,4 @@
-"""A small MCPL host for tests: `ibasho mcp` as a subprocess, spoken to over its stdin and stdout the way Connectome's
+"""A small MCPL host for tests: `bunseki mcp` as a subprocess, spoken to over its stdin and stdout the way Connectome's
 agent-framework does (MCP 2024-11-05, MCPL 0.5 in `experimental`, the grant as a featureSets/update Request)."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ EVERYTHING = ["tools", "pushEvents", "contextHooks.beforeInference.inject.before
 class Host:
     def __init__(self, config_path, mcpl: bool = True):
         self.mcpl = mcpl
-        self.proc = subprocess.Popen([sys.executable, "-m", "ibasho", "--config", str(config_path), "mcp"],
+        self.proc = subprocess.Popen([sys.executable, "-m", "bunseki", "--config", str(config_path), "mcp"],
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.ids = 0
         self.answers: dict = {}

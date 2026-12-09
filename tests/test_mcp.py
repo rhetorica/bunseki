@@ -1,4 +1,4 @@
-"""`ibasho mcp`: the tools through a real MCP client, against the daemon and the fake viewer."""
+"""`bunseki mcp`: the tools through a real MCP client, against the daemon and the fake viewer."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ pytest.importorskip("mcp")
 
 from mcp import Client, StdioServerParameters  # noqa: E402
 
-from ibasho import mcp_server  # noqa: E402
-from ibasho.cli import hear  # noqa: E402
-from ibasho.mcp_server import argv, build  # noqa: E402
+from bunseki import mcp_server  # noqa: E402
+from bunseki.cli import hear  # noqa: E402
+from bunseki.mcp_server import argv, build  # noqa: E402
 
 PERSONS = {"login", "init", "keeper", "uninstall", "config", "tool", "tool_setup", "check", "daemon", "raw", "post",
            "rpc", "hear", "notes", "sleep", "book"}
@@ -67,7 +67,7 @@ async def test_daemon_down_says_so(home):
         st = await c.call_tool("status", {})
         said = await c.call_tool("say", {"text": "hello"})
     assert not st.is_error and "daemon down" in text_of(st)
-    assert said.is_error and "`ibasho up` starts it" in text_of(said)
+    assert said.is_error and "`bunseki up` starts it" in text_of(said)
 
 
 # ---------- against the fake viewer ----------
@@ -225,10 +225,10 @@ async def test_dialog_needs_one_of_button_or_text(world_connected):
 
 
 async def test_over_stdio(world_connected):
-    """The real thing: `python -m ibasho --config ... mcp` as a subprocess, over its stdin and stdout."""
+    """The real thing: `python -m bunseki --config ... mcp` as a subprocess, over its stdin and stdout."""
     w = world_connected
     params = StdioServerParameters(command=sys.executable,
-                                   args=["-m", "ibasho", "--config", str(w.cfg.path), "mcp"])
+                                   args=["-m", "bunseki", "--config", str(w.cfg.path), "mcp"])
     async with Client(params) as c:
         r = await c.call_tool("say", {"text": "over stdio"})
         st = await c.call_tool("status", {})
@@ -238,7 +238,7 @@ async def test_over_stdio(world_connected):
 
 
 def test_missing_extra_message(monkeypatch, home):
-    """Without the mcp package, `ibasho mcp` says how to get it."""
+    """Without the mcp package, `bunseki mcp` says how to get it."""
     import builtins
     real = builtins.__import__
 
@@ -247,8 +247,8 @@ def test_missing_extra_message(monkeypatch, home):
             raise ImportError("No module named 'mcp'")
         return real(name, *a, **k)
     monkeypatch.setattr(builtins, "__import__", no_mcp)
-    from ibasho.cli.common import Fail
-    with pytest.raises(Fail, match=r"ibasho\[mcp\]"):
+    from bunseki.cli.common import Fail
+    with pytest.raises(Fail, match=r"bunseki\[mcp\]"):
         mcp_server.serve(None, type("A", (), {"config": None})())
 
 

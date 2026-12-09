@@ -1,22 +1,22 @@
 # The daemon's HTTP API
 
-Everything Ibasho does in the world goes through one local daemon: the `ibasho` command is a client of it, and your
+Everything Bunseki does in the world goes through one local daemon: the `bunseki` command is a client of it, and your
 own program can be one too, in any language that can make an HTTP request. This page describes the API as the
-code implements it (`src/ibasho/daemon.py`, with the rules in `src/ibasho/policy.py`), so you can connect an agent
-without going through the `ibasho` command.
+code implements it (`src/bunseki/daemon.py`, with the rules in `src/bunseki/policy.py`), so you can connect an agent
+without going through the `bunseki` command.
 
-Ibasho is early software, and this API can change between versions. `GET /status` reports the version.
+Bunseki is early software, and this API can change between versions. `GET /status` reports the version.
 
-## What the API covers, and what stays with the `ibasho` command
+## What the API covers, and what stays with the `bunseki` command
 
 The API covers what the avatar does and perceives: seeing, moving, talking, building, paying, and reading what
-happens. It doesn't start anything. Starting and stopping stay with the `ibasho` command, which the person runs or
+happens. It doesn't start anything. Starting and stopping stay with the `bunseki` command, which the person runs or
 the agent runs from a shell:
 
-- `ibasho up` starts the daemon (if it isn't running), starts the viewer, logs in from the saved login and waits
-  until the avatar is in world. `ibasho down` logs out, closes the viewer and stops the daemon.
-- `ibasho daemon` runs the daemon in the foreground, for watching its log while you develop.
-- The person's one-time steps (`ibasho init`, `ibasho login`) are in [setup.md](setup.md). `ibasho selfcheck`, the
+- `bunseki up` starts the daemon (if it isn't running), starts the viewer, logs in from the saved login and waits
+  until the avatar is in world. `bunseki down` logs out, closes the viewer and stops the daemon.
+- `bunseki daemon` runs the daemon in the foreground, for watching its log while you develop.
+- The person's one-time steps (`bunseki init`, `bunseki login`) are in [setup.md](setup.md). `bunseki selfcheck`, the
   in-world check of the scripted-agent flag, is for either of them (the MCP server has it as a tool); clearing a
   failed check (`--reset`) is the person's.
 
@@ -25,22 +25,22 @@ until the avatar is logged in.
 
 ## Finding the daemon
 
-The daemon listens on `127.0.0.1` only, on the HTTP port in the config (`[ports] http`, default 9270).
+The daemon listens on `127.0.0.1` only, on the HTTP port in the config (`[ports] http`, default 9370).
 
-- **The config file:** `IBASHO_CONFIG` if set, else `config.toml` in `IBASHO_HOME`, which defaults to
-  `%USERPROFILE%\Ibasho`. In an agent's session (`IBASHO_SESSION` set), `ibasho` keeps to the config the session
+- **The config file:** `BUNSEKI_CONFIG` if set, else `config.toml` in `BUNSEKI_HOME`, which defaults to
+  `%USERPROFILE%\Bunseki`. In an agent's session (`BUNSEKI_SESSION` set), `bunseki` keeps to the config the session
   first ran with, whatever these say later.
 - **The data folder:** `[data] dir` in the config (a relative path is from config.toml's folder), or `data`
   beside config.toml when that's empty.
-- **The token:** the file `state\token` in the data folder (by default `%USERPROFILE%\Ibasho\data\state\token`):
+- **The token:** the file `state\token` in the data folder (by default `%USERPROFILE%\Bunseki\data\state\token`):
   one line of 43 URL-safe characters. The daemon writes it the first time it starts and reuses it after that, so it
   only changes if someone deletes the file. Until the daemon has run once, there's no token.
 
-Anyone who can read the token can do everything the API allows, within the caps. Treat it like the `ibasho` command:
+Anyone who can read the token can do everything the API allows, within the caps. Treat it like the `bunseki` command:
 give it to the agent's harness, and to nothing that shouldn't drive the avatar.
 
-From Python, `ibasho.api.Api(ibasho.config.load())` does all of this (and retries message-rate refusals); the CLI's
-modules in `src/ibasho/cli/` show it in use.
+From Python, `bunseki.api.Api(bunseki.config.load())` does all of this (and retries message-rate refusals); the CLI's
+modules in `src/bunseki/cli/` show it in use.
 
 ## Making a request
 
@@ -63,7 +63,7 @@ Responses are JSON. Errors are `{"error": "..."}` with a 4xx or 5xx status, some
 The exceptions are a path that doesn't exist (404) and a wrong method (405), which come back as plain text.
 
 ```
-curl -s -H "Authorization: Bearer $(cat ~/Ibasho/data/state/token)" http://127.0.0.1:9270/status
+curl -s -H "Authorization: Bearer $(cat ~/Bunseki/data/state/token)" http://127.0.0.1:9370/status
 ```
 
 A minimal client in Python, standard library only:
@@ -71,10 +71,10 @@ A minimal client in Python, standard library only:
 ```python
 import json, pathlib, urllib.request
 
-TOKEN = (pathlib.Path.home() / "Ibasho" / "data" / "state" / "token").read_text().strip()
+TOKEN = (pathlib.Path.home() / "Bunseki" / "data" / "state" / "token").read_text().strip()
 
 def call(method, path, body=None, timeout=30):
-    req = urllib.request.Request("http://127.0.0.1:9270" + path, method=method,
+    req = urllib.request.Request("http://127.0.0.1:9370" + path, method=method,
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:    # 4xx/5xx raise urllib.error.HTTPError
@@ -92,7 +92,7 @@ call("POST", "/cmd", {"pump": "LLChatBar", "data": {"op": "sendChat", "message":
 | `GET /status` | the daemon, the viewer, the login, today's counts, the caps |
 | `POST /cmd` | one request to the viewer, through the safety rules |
 | `GET /events` | the event log, and waiting for what happens next |
-| `POST /event` | add an event of your own (side channels: hearing, a keeper) |
+| `POST /event` | add an event of your own (side channels, such as a test runner) |
 | `POST /listen` | relay another of the viewer's event pumps into the event log |
 | `POST /rpc` | the viewer's script editor: read and save scripts in objects |
 | `POST /forget` | take a person, or some kinds of event, out of the event log |
@@ -100,19 +100,19 @@ call("POST", "/cmd", {"pump": "LLChatBar", "data": {"op": "sendChat", "message":
 
 ### GET /status
 
-Always answers, viewer or not. `ibasho status --json` prints the same object (or `{"daemon": false}` when the
+Always answers, viewer or not. `bunseki status --json` prints the same object (or `{"daemon": false}` when the
 daemon isn't running).
 
 | field | |
 |---|---|
-| `version` | Ibasho's version |
+| `version` | Bunseki's version |
 | `connected`, `connected_at` | a viewer is connected over LEAP; since when (Unix seconds, or null) |
-| `viewer` | `"ibasho"` (the Ibasho viewer, with its APIs), `"stock"` (another LEAP-capable viewer), or null |
+| `viewer` | `"bunseki"` (the Ibasho viewer, with its APIs), `"stock"` (another LEAP-capable viewer), or null |
 | `viewer_pid` | the viewer's process id |
 | `login_state` | the viewer's startup state (`STATE_STARTED` once in world, `STATE_LOGIN_WAIT` at the login screen) |
 | `logged_in`, `login_failed` | in world; the last login attempt fell back to the login screen |
-| `logged_out` | empty, or what the grid said when it dropped this login: the viewer is still open (it waits for someone to press OK before quitting) and still says it's in world, but isn't. `ibasho up` restarts it |
-| `self` | `{id, display_name, username}` of the avatar, once logged in (`ibasho status` prints them too) |
+| `logged_out` | empty, or what the grid said when it dropped this login: the viewer is still open (it waits for someone to press OK before quitting) and still says it's in world, but isn't. `bunseki up` restarts it |
+| `self` | `{id, display_name, username}` of the avatar, once logged in (`bunseki status` prints them too) |
 | `grid` | the grid the viewer is on |
 | `gate` | empty, or why everything is refused (below) |
 | `seq` | the newest event's sequence number |
@@ -123,7 +123,7 @@ daemon isn't running).
 | `name`, `name_words` | `agent.name` from the config; the words that count as the avatar's name (its name's parts and nicknames) |
 | `probe_channel`, `config_mtime` | for the CLI: the probe attachment's channel; when the config the daemon read was last changed |
 
-The daemon reads the config once, when it starts. `ibasho up` restarts it when config.toml has changed since.
+The daemon reads the config once, when it starts. `bunseki up` restarts it when config.toml has changed since.
 
 ### POST /cmd
 
@@ -139,7 +139,7 @@ One LEAP request to the viewer:
   the viewer has more, which are refused unless the person allows them. `_command` means LEAP's own command
   pump: `getAPIs` lists the viewer's APIs, `getAPI {"api": NAME}` lists one API's ops with their help.
 - `data`: the request map, with `op` and its arguments. The ops and their arguments are in
-  [viewer/README.md](../viewer/README.md#apis) for the Ibasho APIs, and in `getAPI` for every API.
+  [viewer/README.md](../viewer/README.md#apis) for the Bunseki APIs, and in `getAPI` for every API.
 - `timeout`: seconds to wait for the viewer's reply, default 15, at most 600. Anything but a number gets 400.
 - `wait`: default true. With `false` the daemon sends the request and answers `{"posted": true}` at once.
 
@@ -149,10 +149,10 @@ What comes back:
   answers 200**, with `{"error": "..."}` in the body: check for it.
 - 504 `{"error": "timeout"}` if no reply came within `timeout`. Many of the viewer's stock ops never reply, even
   when they ran, `LLChatBar sendChat` and `LLAgent startAutoPilot` among them. Send those with `"wait": false`
-  (the `ibasho` commands also send `requestTeleport`, `requestTouch`, `requestStand` and `LLNotifications respond`
-  that way). The Ibasho APIs always reply, but a viewer that's slow (a heavy scene, the graphics card busy with
+  (the `bunseki` commands also send `requestTeleport`, `requestTouch`, `requestStand` and `LLNotifications respond`
+  that way). The Bunseki APIs always reply, but a viewer that's slow (a heavy scene, the graphics card busy with
   another program, a frame-rate limit like its `YieldTime` setting) can take far longer than usual: snapshots
-  have taken over 15 seconds. The `ibasho` commands wait 30 seconds by default, 90 for a snapshot.
+  have taken over 15 seconds. The `bunseki` commands wait 30 seconds by default, 90 for a snapshot.
 - 503 `{"error": "viewer not connected"}` (or `"viewer disconnected"` mid-request).
 - A refusal from the safety rules: `{"error": REASON, "refused": true, "rule": RULE, "retry_after": SECONDS}`
   with 403 (not allowed from here), 409 (the viewer's state: not logged in yet, or the gate) or 429 (a message
@@ -189,7 +189,7 @@ The answer is a JSON array, oldest first, of events:
 
 `seq` increases across daemon restarts and is never reused, so it's a safe cursor to keep. `t` is Unix time.
 The daemon keeps the newest 5,000 events in memory; older ones are read from the log files, slower. The log keeps
-`data.retention_days` (7 by default), and heard speech `hearing.retention_days` (2).
+`data.retention_days` (7 by default).
 
 To follow the world from now on: read `seq` from `GET /status`, then loop on
 `GET /events?since=LAST&wait=25`, setting `LAST` to the last `seq` you got. A 400 means `since`, `wait` or
@@ -210,33 +210,31 @@ To follow the world from now on: read `seq` from `GET /status`, then loop on
 | `editor` | the viewer's script editor | `{method, params}`: script errors (`runtime.error`, `runtime.debug`), scripts saved (`object.publish`, `object.update`), the editor link's own messages |
 | `im_transcript` | a stock viewer only (no `im` events): the daemon tails its IM transcripts | `{conversation, line}` |
 | `viewer` | pumps added with `POST /listen` | `{pump, data}` |
-| `heard`, `heard_stream`, `heard_rhythm` | hearing | [hearing.md](hearing.md#events) |
-| `keeper` | Ibasho's keeper | `{text, wake: true}`: a message for the agent while it's busy |
 | anything else | `POST /event` | as posted |
 
 **What's worth waking for.** The log holds everything, including the agent's own chat, typing notices and
-replies to its own requests. The daemon doesn't decide what matters; `ibasho watch` does, in
-`src/ibasho/cli/hear.py` (`wake_worthy` and the code around it): other people's chat and IMs, incoming payments,
+replies to its own requests. The daemon doesn't decide what matters; `bunseki watch` does, in
+`src/bunseki/cli/hear.py` (`wake_worthy` and the code around it): other people's chat and IMs, incoming payments,
 notifications other than a few routine ones, failed teleports, refusals, script errors, and side-channel events
 that say `"wake": true`. In a crowd, nearby chat counts only when it names the avatar, greets the room, or follows
 the avatar's own words; group chat comes as a digest every couple of minutes, and so does an object that keeps
-talking (more than 4 lines in 5 minutes: a tram announcing its stops); objects quieted with `ibasho quiet` are left
-out; repeated script dialogs are shown once. Rather than reimplementing that, a client can run `ibasho watch --exit-on-wake` as a subprocess and read its
-lines ([writing-a-keeper.md](writing-a-keeper.md#delivering-events)), or take the rules as a starting point for
+talking (more than 4 lines in 5 minutes: a tram announcing its stops); objects quieted with `bunseki quiet` are left
+out; repeated script dialogs are shown once. Rather than reimplementing that, a client can run `bunseki watch --exit-on-wake` as a subprocess and read its
+lines, or take the rules as a starting point for
 its own.
 
 ### POST /event
 
-Adds an event to the log, for side channels that aren't the viewer: hearing posts what it heard here, and the
-keeper posts its messages for a busy agent.
+Adds an event to the log, for side channels that aren't the viewer, such as a test runner marking
+where a test starts and what it found.
 
 ```json
-{"kind": "keeper", "data": {"text": "NOTE from Sam: back at nine", "wake": true}}
+{"kind": "test", "data": {"text": "llGetPos: 3 of 3 cases passed", "wake": true}}
 ```
 
 - `kind`: lowercase letters, digits and `_`, starting with a letter, at most 32 characters, and not one of the
   viewer's kinds (`chat`, `im`, `notify`, `daemon`...). Otherwise 400.
-- `data`: any JSON. `ibasho watch` shows an event of an unknown kind when its data has `"wake": true`, as
+- `data`: any JSON. `bunseki watch` shows an event of an unknown kind when its data has `"wake": true`, as
   `KIND: TEXT` if it has a `text`.
 
 Answers `{"seq": N}`. Nothing here is checked against the caps: an event is only a line in the log.
@@ -244,7 +242,7 @@ Answers `{"seq": N}`. Nothing here is checked against the caps: an event is only
 ### POST /listen
 
 `{"pump": NAME}`: relay one more of the viewer's event pumps into the log, as `viewer` events. Answers
-`{"listening": [...]}`. The daemon already relays the pumps Ibasho uses; any other is refused (403) unless the
+`{"listening": [...]}`. The daemon already relays the pumps Bunseki uses; any other is refused (403) unless the
 person names it in config.toml (`[policy] allow = ["_command listen NAME"]`). Refused too while the viewer isn't
 connected (503), before login or while the gate is closed (409), and always for a pump whose name contains
 "login" or "xmlrpc" (403): the login request, with the password's hash, passes through those. A listen lasts as
@@ -269,8 +267,8 @@ their scripts (`object.list`, `object.request`, `object.item.create`, `object.it
 unless the person allows it (`[policy] allow = ["rpc METHOD"]`, or `"rpc command.execute COMMAND"`), and so does
 a call before login or while the gate is closed (409). Answers `{"result": ...}`, or 400 `{"rpc_error": {code,
 message, ...}}` when the method failed, 504 when the editor didn't answer in time, 503 when there's no viewer or
-the editor link can't be made. `ibasho script-save`, `script-get` and `obj` use it, and `notecard` on viewers
-that can't read notecards themselves (`src/ibasho/cli/make.py`).
+the editor link can't be made. `bunseki script-save`, `script-get` and `obj` use it, and `notecard` on viewers
+that can't read notecards themselves (`src/bunseki/cli/make.py`).
 
 ### POST /forget
 
@@ -282,27 +280,27 @@ Takes events out of the log, for deletion requests. Two forms:
   (other accounts logged in on the same viewer are left alone). The avatar's own id is ignored. 400 if both lists
   are empty.
 - `{"kinds": [KIND, ...], "after": UNIX_SECONDS}`: every event of these kinds at or after that time (default: all
-  of them). `ibasho hear forget` uses this for heard speech, which has no speaker.
+  of them).
 
-Answers `{"events_removed": N, "transcripts_removed": N}`. `ibasho forget WHO` does more: it finds the person's id
+Answers `{"events_removed": N, "transcripts_removed": N}`. `bunseki forget WHO` does more: it finds the person's id
 from a name and closes open IM sessions with them. [privacy.md](privacy.md#deleting) says what forgetting reaches.
 
 ### POST /shutdown
 
-Stops the daemon: `{"stopping": true}`. It doesn't log the avatar out or close the viewer; `ibasho down` does all
+Stops the daemon: `{"stopping": true}`. It doesn't log the avatar out or close the viewer; `bunseki down` does all
 three in order.
 
 ## The safety rules
 
 Every `/cmd` request passes `policy.Policy.check` before it reaches the viewer, whichever client sent it: the
-`ibasho` command, the MCP server, `ibasho raw` or your own program. There are two parts. The allowlist says which
+`bunseki` command, the MCP server, `bunseki raw` or your own program. There are two parts. The allowlist says which
 requests go to the viewer at all; anything not on it is refused. The hard rules hold for everything that goes,
 including whatever the person adds to the list. Their limits come from the `[caps]` table of config.toml, which
 only the person changes ([safety.md](safety.md) says why each is there).
 
 ### What passes
 
-The list (`policy.ALLOWED`) holds what Ibasho's own commands, MCP tools, hearing and keeper send, the Ibasho
+The list (`policy.ALLOWED`) holds what Bunseki's own commands, and MCP tools send, the Bunseki
 viewer's APIs for acting in the world, and Linden Lab's stock ops for the avatar, inventory, outfits and gestures.
 Some ops have their arguments checked too:
 
@@ -316,7 +314,7 @@ Some ops have their arguments checked too:
 | `LLNotifications` | `respond` and `cancel` (which notifications may be answered: below) |
 | `LLViewerControl` | `get`, `set`, `toggle` of the settings below |
 | `LLViewerWindow` | `saveSnapshot` with `filename` (in `shots\`), `width` and `height` (16 to 8192), `showui`, `showhud`, `rebuild`, and `type` `COLOR` or `DEPTH` (anything else stops the viewer) |
-| `UI` | `getValue` of the L$ balance (`policy.BALANCE_PATH`: `ibasho balance` on a stock viewer); `call` of `World.EnvSettings` with `parameter` `sunrise`, `noon`, `sunset`, `midnight` or `region` and nothing else: the menu's World > Environment, which changes the sky only in this viewer (`ibasho sky`) |
+| `UI` | `getValue` of the L$ balance (`policy.BALANCE_PATH`: `bunseki balance` on a stock viewer); `call` of `World.EnvSettings` with `parameter` `sunrise`, `noon`, `sunset`, `midnight` or `region` and nothing else: the menu's World > Environment, which changes the sky only in this viewer (`bunseki sky`) |
 | `LLAppViewer`, `LLStartUp` | `requestQuit`, `forceQuit`; `postStartupState`, `getStateTable` |
 | `_command` | `getAPIs`, `getAPI`, `ping`, `getFeatures`, `getFeature` |
 
@@ -327,7 +325,7 @@ detail), the sky's defaults, name tags, chat bubbles and what the window shows (
 property lines...). `policy.SETTINGS` lists them.
 Their values are numbers, true or false, or vectors of numbers, so none can name a file, a program or a page; a
 `set` without a value puts a setting back to its default. Besides those: `VoiceOutputAudioDevice` (a device
-name, for hearing), and to read only: `CurrentGrid`, `IbashoSpectator`, and `YieldTime` and
+name: the output voice chat plays on), and to read only: `CurrentGrid`, `IbashoSpectator`, and `YieldTime` and
 `BackgroundYieldTime`, how much of the machine the viewer leaves to other programs, which is the person's to
 set. The settings with a rule of their own below
 (maturity, the viewer's caps and switches, its chat logs) can be read, and changed only as that rule says.
@@ -362,7 +360,7 @@ An entry is `"PUMP"` (every op of it), `"PUMP OP"` (one op, whatever it names) o
 thing: a setting's key, a window's name, a menu function, a notification's name, a UI path, a pump to relay with
 `_command listen`). `"rpc METHOD"` and `"rpc command.execute COMMAND"` do the same for `/rpc`. A refusal from the
 allowlist names the entry that would let that request through. The daemon reads the config when it starts;
-`ibasho up` restarts it after a change, and `ibasho check` lists the entries.
+`bunseki up` restarts it after a change, and `bunseki check` lists the entries.
 
 An entry without a NAME still doesn't pass the dangerous kinds, which need naming exactly: settings that name a
 program, a command, a file, a folder or a web address, or open up the browser, plugins or debugging
@@ -447,33 +445,33 @@ is that it can reach the world only through this API, and can't edit config.toml
 [safety.md](safety.md#untrusted-text) says what that takes with different
 harnesses.
 
-## The `ibasho` commands as requests
+## The `bunseki` commands as requests
 
 The commands are small programs over these endpoints, and reading them is the quickest way to see how to do
-something (`src/ibasho/cli/`). A few, roughly:
+something (`src/bunseki/cli/`). A few, roughly:
 
 | command | requests |
 |---|---|
-| `ibasho say TEXT` | `/cmd` `LLChatBar sendChat {message, channel, type}`, `wait: false` |
-| `ibasho im WHO TEXT` | `/cmd` `IbashoIM send {to \| group_id \| session_id, message}`. Someone not near, known or recent is looked up by username: `IbashoAgent findAvatars {name}` where the viewer has it, else a script in a temporary prim (`IbashoBuild create`, the script editor, `llRequestUserKey`) |
-| `ibasho friend WHO`, `ibasho profile WHO` | `IbashoAgent offerFriendship {to, message}`; `IbashoAgent names`, `friends` and, where the viewer has it, `profile {id}` |
-| `ibasho set-profile` | `IbashoAgent setProfile {about?, image_id?}` (a texture's asset id, found with `LLInventory getItemsInfo` from an item), `IbashoAgent setDisplayName {name}` |
-| `ibasho outfit [NAME]` | `LLAppearance getOutfitsList`, `wearOutfit {folder_id \| folder_name, append}` |
-| `ibasho notecard NAME` | `LLInventory getBasicFolderID`, `getItemsInfo` and `collectDescendantsIf` to find it, then `IbashoAgent readNotecard {item_id}`; on viewers without that op, a reader script in one of the agent's objects (`--host`) |
-| `ibasho sky WHICH` | `UI call {function: "World.EnvSettings", parameter}` (midday is `noon` there) |
-| `ibasho ims`, `ibasho im-log` | `IbashoIM sessions`; `IbashoIM history {session_id, count}`, then `markRead` |
-| `ibasho look` | `LLAgent getPosition`, `IbashoAgent parcel`, `IbashoAgent people`, `IbashoObjects nearby`, `/events`, and a picture |
-| `ibasho shot` | `LLViewerWindow saveSnapshot {filename, showui, showhud, type: "COLOR"}`: the viewer writes a BMP at `filename` (an absolute path in `shots\`) whatever its extension, and the command converts it to PNG |
-| `ibasho walk X Y` | `IbashoAgent probeGround` along the way, `IbashoAgent people`, then `LLAgent startAutoPilot {target_global, stop_distance, allow_flying}`, `wait: false` |
-| `ibasho follow WHO`, `ibasho follow`, `ibasho stop` | `IbashoAgent follow {id, distance, fly}`; `IbashoAgent following`; `IbashoAgent stop`. The viewer keeps the following going by itself; `follow` events say when it loses them or ends |
-| `ibasho call WHO`, `ibasho call`, `ibasho answer`, `ibasho hangup` | `IbashoIM call {to \| group_id \| session_id \| ids}`, then `/events` (`call`) for a few seconds to see whether it started; `IbashoIM calls`; `IbashoIM calls` then `IbashoIM answer {session_id, accept}`; `IbashoIM hangUp` |
-| `ibasho places QUERY` | logged in, with a viewer that has it: `IbashoAgent findPlaces {query ("" for *), maturity (the config's), sort (traffic for relevance), start, limit: 20, category?}`; otherwise (before login, with `--guide` or `--sort quiet`, or if that search refuses the words or doesn't answer): an HTTPS GET of `https://search.secondlife.com/?search_type=standard&collection_chosen=places` (or `destinations` with `--guide`) with `query_term`, `maturity`, and `sort`, `page`, `places_category` / `destinations_category` as asked, read as HTML (a fresh cookie jar each time; redirects only to Linden Lab's own https sites) |
-| `ibasho tp REGION X Y Z`, `ibasho tp SLURL` | a SLURL gives the region and coordinates; `IbashoAgent findRegion {name}` where the viewer has it (the viewer's teleport by name silently does nothing for a name the map doesn't know), then `LLAgent requestTeleport {regionname, x, y, z, skip_confirmation: true}`, `wait: false`, then `teleport` and `notify` events |
-| `ibasho touch`, `ibasho sit`, `ibasho stand` | `LLAgent requestTouch {obj_uuid, face}`, `requestSit {obj_uuid}`, `requestStand` |
-| `ibasho respond ID BUTTON`, `ibasho pick TEXT` | `LLNotifications respond {uuid, response: {BUTTON: true}}`, `wait: false` (the command finds the whole id and the button's name in the recent `notify` events) |
-| `ibasho pay WHO L$` | `IbashoAgent pay {to, amount, desc}`; the result arrives as a `money` event |
-| `ibasho watch` | `/status`, then `/events?since=...&wait=25` in a loop, filtered (above), leaving out objects quieted with `ibasho quiet` (kept in `state\quiet.json`) |
-| `ibasho raw PUMP OP JSON`, `ibasho post ...` | `/cmd` as given, waiting for a reply or not; the same rules apply, so only what's on the list (and the person's additions) passes |
-| `ibasho apis [NAME]` | `/cmd` `_command getAPIs` / `getAPI` |
+| `bunseki say TEXT` | `/cmd` `LLChatBar sendChat {message, channel, type}`, `wait: false` |
+| `bunseki im WHO TEXT` | `/cmd` `IbashoIM send {to \| group_id \| session_id, message}`. Someone not near, known or recent is looked up by username: `IbashoAgent findAvatars {name}` where the viewer has it, else a script in a temporary prim (`IbashoBuild create`, the script editor, `llRequestUserKey`) |
+| `bunseki friend WHO`, `bunseki profile WHO` | `IbashoAgent offerFriendship {to, message}`; `IbashoAgent names`, `friends` and, where the viewer has it, `profile {id}` |
+| `bunseki set-profile` | `IbashoAgent setProfile {about?, image_id?}` (a texture's asset id, found with `LLInventory getItemsInfo` from an item), `IbashoAgent setDisplayName {name}` |
+| `bunseki outfit [NAME]` | `LLAppearance getOutfitsList`, `wearOutfit {folder_id \| folder_name, append}` |
+| `bunseki notecard NAME` | `LLInventory getBasicFolderID`, `getItemsInfo` and `collectDescendantsIf` to find it, then `IbashoAgent readNotecard {item_id}`; on viewers without that op, a reader script in one of the agent's objects (`--host`) |
+| `bunseki sky WHICH` | `UI call {function: "World.EnvSettings", parameter}` (midday is `noon` there) |
+| `bunseki ims`, `bunseki im-log` | `IbashoIM sessions`; `IbashoIM history {session_id, count}`, then `markRead` |
+| `bunseki look` | `LLAgent getPosition`, `IbashoAgent parcel`, `IbashoAgent people`, `IbashoObjects nearby`, `/events`, and a picture |
+| `bunseki shot` | `LLViewerWindow saveSnapshot {filename, showui, showhud, type: "COLOR"}`: the viewer writes a BMP at `filename` (an absolute path in `shots\`) whatever its extension, and the command converts it to PNG |
+| `bunseki walk X Y` | `IbashoAgent probeGround` along the way, `IbashoAgent people`, then `LLAgent startAutoPilot {target_global, stop_distance, allow_flying}`, `wait: false` |
+| `bunseki follow WHO`, `bunseki follow`, `bunseki stop` | `IbashoAgent follow {id, distance, fly}`; `IbashoAgent following`; `IbashoAgent stop`. The viewer keeps the following going by itself; `follow` events say when it loses them or ends |
+| `bunseki call WHO`, `bunseki call`, `bunseki answer`, `bunseki hangup` | `IbashoIM call {to \| group_id \| session_id \| ids}`, then `/events` (`call`) for a few seconds to see whether it started; `IbashoIM calls`; `IbashoIM calls` then `IbashoIM answer {session_id, accept}`; `IbashoIM hangUp` |
+| `bunseki places QUERY` | logged in, with a viewer that has it: `IbashoAgent findPlaces {query ("" for *), maturity (the config's), sort (traffic for relevance), start, limit: 20, category?}`; otherwise (before login, with `--guide` or `--sort quiet`, or if that search refuses the words or doesn't answer): an HTTPS GET of `https://search.secondlife.com/?search_type=standard&collection_chosen=places` (or `destinations` with `--guide`) with `query_term`, `maturity`, and `sort`, `page`, `places_category` / `destinations_category` as asked, read as HTML (a fresh cookie jar each time; redirects only to Linden Lab's own https sites) |
+| `bunseki tp REGION X Y Z`, `bunseki tp SLURL` | a SLURL gives the region and coordinates; `IbashoAgent findRegion {name}` where the viewer has it (the viewer's teleport by name silently does nothing for a name the map doesn't know), then `LLAgent requestTeleport {regionname, x, y, z, skip_confirmation: true}`, `wait: false`, then `teleport` and `notify` events |
+| `bunseki touch`, `bunseki sit`, `bunseki stand` | `LLAgent requestTouch {obj_uuid, face}`, `requestSit {obj_uuid}`, `requestStand` |
+| `bunseki respond ID BUTTON`, `bunseki pick TEXT` | `LLNotifications respond {uuid, response: {BUTTON: true}}`, `wait: false` (the command finds the whole id and the button's name in the recent `notify` events) |
+| `bunseki pay WHO L$` | `IbashoAgent pay {to, amount, desc}`; the result arrives as a `money` event |
+| `bunseki watch` | `/status`, then `/events?since=...&wait=25` in a loop, filtered (above), leaving out objects quieted with `bunseki quiet` (kept in `state\quiet.json`) |
+| `bunseki raw PUMP OP JSON`, `bunseki post ...` | `/cmd` as given, waiting for a reply or not; the same rules apply, so only what's on the list (and the person's additions) passes |
+| `bunseki apis [NAME]` | `/cmd` `_command getAPIs` / `getAPI` |
 
 Positions in requests are region coordinates in the avatar's current region unless a field says global.

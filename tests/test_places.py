@@ -6,11 +6,11 @@ import argparse
 
 import pytest
 
-from ibasho import places as P
-from ibasho.cli.act import tp_target
-from ibasho.cli.common import Fail
+from bunseki import places as P
+from bunseki.cli.act import tp_target
+from bunseki.cli.common import Fail
 
-from ibasho.policy import Caps, Ledger, Policy
+from bunseki.policy import Caps, Ledger, Policy
 
 from conftest import World, write_config
 from test_lookups_and_quiet import IN, newer
@@ -174,7 +174,7 @@ def test_redirects_only_to_second_lifes_own_sites():
 async def test_the_places_and_tp_tools(home, world, pages):
     pytest.importorskip("mcp")
     from mcp import Client
-    from ibasho.mcp_server import build
+    from bunseki.mcp_server import build
     asked, handed = pages
     (home / "sl").mkdir()   # the world fixture's install is on a test grid
     cfg = write_config(home / "sl", grid="secondlife")

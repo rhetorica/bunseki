@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from ibasho import config as config_mod
-from ibasho.cli import main
-from ibasho.policy import FEATURE_OPS, Caps, Ledger, Policy, ViewerState
+from bunseki import config as config_mod
+from bunseki.cli import main
+from bunseki.policy import FEATURE_OPS, Caps, Ledger, Policy, ViewerState
 
 from conftest import write_config
 
@@ -53,7 +53,7 @@ async def test_mcp_leaves_out_the_tools_of_features_switched_off(home):
     pytest.importorskip("mcp")
     from mcp import Client
 
-    from ibasho.mcp_server import build, features_off_for
+    from bunseki.mcp_server import build, features_off_for
     cfg = write_config(home, features=["places"])
     assert features_off_for(str(cfg.path)) == {"profile", "friendship", "calls", "mcpl"}
     async with Client(build(str(cfg.path))) as c:

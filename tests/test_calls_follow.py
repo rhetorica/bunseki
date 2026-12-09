@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from ibasho.cli import main
-from ibasho.cli.common import fmt_event
-from ibasho.cli.hear import wake_worthy
-from ibasho.policy import Caps, Ledger, Policy, ViewerState
+from bunseki.cli import main
+from bunseki.cli.common import fmt_event
+from bunseki.cli.hear import wake_worthy
+from bunseki.policy import Caps, Ledger, Policy, ViewerState
 
 IN = ViewerState(logged_in=True, notifications={})
 ADA = "ada0ada0-0000-4000-8000-00000000ada0"
@@ -133,7 +133,7 @@ def test_calling_someone_says_whether_it_started(w, capsys):
 def test_calling_with_voice_off_says_whose_it_is_to_turn_on(w, capsys):
     w.viewer.handlers[("IbashoIM", "call")] = lambda d: {"error": "voice chat is off"}
     code, _, err = run(w.cfg.path, capsys, "call", "Ada")
-    assert code == 1 and "the person running Ibasho turns it on" in err
+    assert code == 1 and "the person running Bunseki turns it on" in err
 
 
 def test_hangup(w, capsys):

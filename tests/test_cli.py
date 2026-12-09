@@ -1,4 +1,4 @@
-"""The `ibasho` command against the daemon and the fake viewer."""
+"""The `bunseki` command against the daemon and the fake viewer."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from ibasho.cli import main
+from bunseki.cli import main
 
 
 def run(world, capsys, *args) -> tuple[int, str, str]:
@@ -41,7 +41,7 @@ def test_say_counts_and_handles_channels(world_connected, capsys):
 def test_watch_wakes_on_an_im_but_not_on_tool_chatter(world_connected, capsys):
     w = world_connected
     def emit():
-        w.emit("LLChat", {"from": "My Thing", "from_id": "o", "message": "IBASHO|probe|1|1:0", "chat_type": 8, "source": 2})
+        w.emit("LLChat", {"from": "My Thing", "from_id": "o", "message": "BUNSEKI|probe|1|1:0", "chat_type": 8, "source": 2})
         w.emit("LLChat", {"from": "Test Avatar", "from_id": w.viewer.self_id, "message": "me talking", "chat_type": 1})
         w.emit("IbashoEvents", {"event": "im", "dir": "in", "session_type": "p2p", "from": "ann.example",
                                "from_id": "aaaaaaaa", "session_id": "s1", "message": "are you around?"})
@@ -142,7 +142,7 @@ def test_daemon_down_message(home, capsys):
     from conftest import write_config
     cfg = write_config(home)
     code = main(["--config", str(cfg.path), "look", "--noshot"])
-    assert code == 1 and "ibasho up" in capsys.readouterr().err
+    assert code == 1 and "bunseki up" in capsys.readouterr().err
 
 
 def test_watch_says_what_the_viewer_refused(world_connected, capsys):

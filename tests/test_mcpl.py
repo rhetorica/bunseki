@@ -1,4 +1,4 @@
-"""MCPL on `ibasho mcp`: the manifest, the grant, the world's events as pushes, the status line, and plain MCP
+"""MCPL on `bunseki mcp`: the manifest, the grant, the world's events as pushes, the status line, and plain MCP
 clients seeing the server as before."""
 
 from __future__ import annotations
@@ -7,8 +7,8 @@ import pytest
 
 pytest.importorskip("mcp")
 
-from ibasho import mcpl  # noqa: E402
-from ibasho.cli.hear import Wake  # noqa: E402
+from bunseki import mcpl  # noqa: E402
+from bunseki.cli.hear import Wake  # noqa: E402
 
 from mcpl_host import EVERYTHING, Host  # noqa: E402
 
@@ -24,29 +24,29 @@ def test_tags_say_what_each_thing_is():
         return mcpl.classify(w)
 
     chat = ev("chat", **{"from": "Ann", "from_id": "a", "message": "hi", "source": 1, "chat_type": 1})
-    assert tags(Wake("x", event=chat)) == (mcpl.CHAT, ["ibasho:local", "ibasho:avatar", "chat:ambient"])
+    assert tags(Wake("x", event=chat)) == (mcpl.CHAT, ["bunseki:local", "bunseki:avatar", "chat:ambient"])
     assert tags(Wake("x", event=chat, named=True, talking=True)) == \
-        (mcpl.CHAT, ["ibasho:local", "ibasho:avatar", "chat:mention", "chat:addressed", "ibasho:talking"])
+        (mcpl.CHAT, ["bunseki:local", "bunseki:avatar", "chat:mention", "chat:addressed", "bunseki:talking"])
     thing = ev("chat", **{"from": "Sign", "message": "hello", "source": 2, "chat_type": 1})
     assert "chat:from-bot" in tags(Wake("x", event=thing))[1]
     owner_say = ev("chat", **{"from": "My Box", "message": "ready", "source": 2, "chat_type": 8})
     assert {"chat:dm", "chat:addressed", "chat:from-bot"} <= set(tags(Wake("x", event=owner_say))[1])
     im = ev("im", dir="in", session_type="p2p", message="psst")
     assert tags(Wake("x", event=im)) == \
-        (mcpl.MESSAGES, ["ibasho:im", "ibasho:avatar", "chat:dm", "chat:addressed", "chat:private"])
+        (mcpl.MESSAGES, ["bunseki:im", "bunseki:avatar", "chat:dm", "chat:addressed", "chat:private"])
     group = ev("im", dir="in", session_type="group", message="anyone?")
-    assert tags(Wake("x", event=group, talking=True))[1] == ["ibasho:im", "ibasho:avatar", "chat:group", "chat:ambient",
-                                                             "ibasho:talking"]
-    assert tags(Wake("x", digest="group")) == (mcpl.MESSAGES, ["chat:group", "chat:ambient", "ibasho:im",
-                                                                "ibasho:digest"])
+    assert tags(Wake("x", event=group, talking=True))[1] == ["bunseki:im", "bunseki:avatar", "chat:group", "chat:ambient",
+                                                             "bunseki:talking"]
+    assert tags(Wake("x", digest="group")) == (mcpl.MESSAGES, ["chat:group", "chat:ambient", "bunseki:im",
+                                                                "bunseki:digest"])
     assert tags(Wake("x", digest="object"))[0] == mcpl.CHAT
     assert tags(Wake("x", event=ev("notify", name="ScriptDialog")))[1] == ["chat:addressed", "chat:from-bot",
-                                                                          "ibasho:dialog"]
-    assert tags(Wake("x", event=ev("notify", name="TeleportOffered")))[1] == ["chat:addressed", "ibasho:offer"]
+                                                                          "bunseki:dialog"]
+    assert tags(Wake("x", event=ev("notify", name="TeleportOffered")))[1] == ["chat:addressed", "bunseki:offer"]
     assert tags(Wake("x", event=ev("notify", name="RegionRestartMinutes"))) == (mcpl.NOTICES,
-                                                                                 ["chat:system", "ibasho:notice"])
+                                                                                 ["chat:system", "bunseki:notice"])
     assert tags(Wake("x", event=ev("money", dir="in", amount=5)))[1] == ["chat:system", "chat:addressed",
-                                                                          "ibasho:payment"]
+                                                                          "bunseki:payment"]
     # the vocabulary declared is the one used
     for w in (Wake("x", event=chat, named=True, talking=True), Wake("x", event=im), Wake("x", digest="group"),
               Wake("x", event=ev("refused")), Wake("x", event=ev("editor")), Wake("x", event=ev("daemon"))):
@@ -60,15 +60,15 @@ def test_push_params():
                       session_id="s1", message="hi"))
     fs, p = mcpl.push_params(w, "agni")
     assert fs == mcpl.MESSAGES and p["featureSet"] == fs
-    assert p["eventId"] == "ibasho-42"
+    assert p["eventId"] == "bunseki-42"
     assert p["timestamp"] == "2023-11-14T22:13:20.500Z"
     assert p["payload"]["content"] == [{"type": "text", "text": "[Second Life] IM[p2p s:s1] ann.example (aaaaaaaa): hi"}]
     assert p["origin"] == {"grid": "agni", "event": "im", "seq": 42, "authorId": "aaaaaaaa", "authorName": "ann.example",
                            "session": "s1"}
     _, p = mcpl.push_params(Wake("refused (pay): over the cap", seq=3, event=ev("refused", seq=3)), "agni")
-    assert p["payload"]["content"][0]["text"].startswith("[Ibasho] refused")
+    assert p["payload"]["content"][0]["text"].startswith("[Bunseki] refused")
     _, p = mcpl.push_params(Wake("group digest [B] 1 msgs: x: y", seq=9, digest="group", who=("g1", "B")), "x")
-    assert p["eventId"] == "ibasho-group-digest-9" and p["origin"]["session"] == "g1"
+    assert p["eventId"] == "bunseki-group-digest-9" and p["origin"]["session"] == "g1"
     assert p["payload"]["content"][0]["text"].startswith("[grid x] group digest")
 
 
@@ -77,17 +77,17 @@ def test_policy():
     assert not pol.active(mcpl.CHAT)   # nothing before the grant
     assert pol.update({"effectiveCapabilities": EVERYTHING}) == {"accepted": True}
     assert all(pol.active(n) for n in mcpl.MANIFEST["featureSets"])
-    r = pol.update({"effectiveCapabilities": ["pushEvents"], "disabled": ["ibasho.chat"]})
+    r = pol.update({"effectiveCapabilities": ["pushEvents"], "disabled": ["bunseki.chat"]})
     assert r["mode"] == "degraded"
     off = {u["featureSet"]: u["missingCapabilities"] for u in r["unavailableFeatures"]}
-    assert off == {"ibasho.chat": [], "ibasho.status": ["contextHooks.beforeInference.inject.beforeUser"]}
+    assert off == {"bunseki.chat": [], "bunseki.status": ["contextHooks.beforeInference.inject.beforeUser"]}
     assert pol.active(mcpl.MESSAGES) and not pol.active(mcpl.CHAT)
-    pol.update({"effectiveCapabilities": ["*"], "enabled": ["ibasho.messages"]})   # `*` is one segment only
+    pol.update({"effectiveCapabilities": ["*"], "enabled": ["bunseki.messages"]})   # `*` is one segment only
     assert pol.active(mcpl.MESSAGES) and not pol.active(mcpl.NOTICES)
     assert not pol.active(mcpl.STATUS)
     pol.update({"effectiveCapabilities": ["contextHooks.beforeInference.inject.*", "pushEvents"]})
     assert pol.active(mcpl.STATUS)
-    pol.narrow({"disabled": ["ibasho.*"]})   # a notification can take away...
+    pol.narrow({"disabled": ["bunseki.*"]})   # a notification can take away...
     assert not any(pol.active(n) for n in mcpl.MANIFEST["featureSets"])
     pol.narrow({"effectiveCapabilities": EVERYTHING, "enabled": ["*"]})   # ...but not give back
     assert not pol.active(mcpl.CHAT)
@@ -102,7 +102,7 @@ def test_policy():
 
 def test_plain_mcp_client_sees_no_mcpl(home):
     from conftest import write_config
-    from ibasho.mcp_server import INSTRUCTIONS
+    from bunseki.mcp_server import INSTRUCTIONS
     cfg = write_config(home)
     with Host(cfg.path, mcpl=False) as h:
         r = h.start()
@@ -115,7 +115,7 @@ def test_plain_mcp_client_sees_no_mcpl(home):
 
 def test_mcpl_host_gets_the_manifest_and_a_receipt(home):
     from conftest import write_config
-    from ibasho.mcp_server import INSTRUCTIONS_LIVE
+    from bunseki.mcp_server import INSTRUCTIONS_LIVE
     cfg = write_config(home)
     with Host(cfg.path) as h:
         r = h.start()
@@ -138,17 +138,17 @@ def test_wait_events_is_listed_only_while_events_arent_pushed(home):
         assert r["capabilities"]["tools"]["listChanged"] is True
         names = h.tool_names()
         assert "look" in names and "wait_events" not in names
-        h.request("featureSets/update", {"effectiveCapabilities": EVERYTHING, "disabled": ["ibasho.chat"]})
+        h.request("featureSets/update", {"effectiveCapabilities": EVERYTHING, "disabled": ["bunseki.chat"]})
         h.request("featureSets/update", {"effectiveCapabilities": ["tools"]})   # nothing pushed now
         h.wait_note("notifications/tools/list_changed")
         assert "wait_events" in h.tool_names()
         assert "come to you by themselves" not in h.call_tool("wait_events", {"timeout": 1})   # it waits
-        h.request("featureSets/update", {"effectiveCapabilities": EVERYTHING, "disabled": ["ibasho.chat"]})
+        h.request("featureSets/update", {"effectiveCapabilities": EVERYTHING, "disabled": ["bunseki.chat"]})
         h.wait_note("notifications/tools/list_changed", 2)
         assert "wait_events" not in h.tool_names()
         # a host still holding the old list gets an answer, not a wait
         assert "come to you by themselves" in h.call_tool("wait_events", {"timeout": 1})
-        h.send({"jsonrpc": "2.0", "method": "featureSets/update", "params": {"disabled": ["ibasho.*"]}})
+        h.send({"jsonrpc": "2.0", "method": "featureSets/update", "params": {"disabled": ["bunseki.*"]}})
         h.wait_note("notifications/tools/list_changed", 3)
         assert "wait_events" in h.tool_names()
         assert h.notes.count("notifications/tools/list_changed") == 3   # only when the list changed
@@ -167,16 +167,16 @@ def test_no_list_change_before_the_first_listing(home):
 def test_world_events_come_as_pushes(world_connected):
     w = world_connected
     with Host(w.cfg.path) as h:
-        h.start(disabled=["ibasho.notices"])
+        h.start(disabled=["bunseki.notices"])
         h.wait_pushing()
         w.emit("IbashoEvents", {"event": "im", "dir": "in", "session_type": "p2p", "from": "ann.example",
                                 "from_id": "aaaaaaaa", "session_id": "s1", "message": "are you around?"})
         p = h.wait_push()
         assert h.text(p) == "[grid localhost-9000] IM[p2p s:s1] ann.example (aaaaaaaa): are you around?"
-        assert p["featureSet"] == "ibasho.messages"
+        assert p["featureSet"] == "bunseki.messages"
         assert {"chat:dm", "chat:addressed", "chat:private"} <= set(p["tags"])
         im_seq = [e for e in w.api.events(0, kinds=["im"])][-1]["seq"]
-        assert p["eventId"] == f"ibasho-{im_seq}"
+        assert p["eventId"] == f"bunseki-{im_seq}"
         w.emit("LLChat", {"from": "Bo Sample", "from_id": "b" * 8, "message": "nice weather", "chat_type": 1,
                           "source": 1})
         w.emit("LLChat", {"from": "Bo Sample", "from_id": "b" * 8, "message": "testy, you there?", "chat_type": 1,
@@ -186,7 +186,7 @@ def test_world_events_come_as_pushes(world_connected):
         named = h.wait_push(lambda p: "you there" in h.text(p))
         assert {"chat:mention", "chat:addressed"} <= set(named["tags"]) and "chat:ambient" not in named["tags"]
         ambient = h.wait_push(lambda p: "weather" in h.text(p))
-        assert "chat:ambient" in ambient["tags"] and ambient["featureSet"] == "ibasho.chat"
+        assert "chat:ambient" in ambient["tags"] and ambient["featureSet"] == "bunseki.chat"
         assert ambient["origin"]["authorName"] == "Bo Sample"
         assert h.pushes.index(ambient) < h.pushes.index(named)   # in the order they happened
         w.emit("IbashoEvents", {"event": "im", "dir": "in", "session_type": "p2p", "from": "ann.example",
@@ -207,9 +207,9 @@ def test_status_line_before_inference(world_connected):
         h.start()
         r = h.request("context/beforeInference", {"inferenceId": "i1", "conversationId": "c", "turnIndex": 0,
                                                   "userMessage": None})["result"]
-    assert r["featureSet"] == "ibasho.status"
+    assert r["featureSet"] == "bunseki.status"
     [inj] = r["contextInjections"]
-    assert inj["position"] == "beforeUser" and inj["namespace"] == "ibasho"
+    assert inj["position"] == "beforeUser" and inj["namespace"] == "bunseki"
     assert inj["content"][0]["text"] == ('grid localhost-9000: in world at "Testplace" (128, 128, 22). '
                                          'Near (64 m): "Ann" 3 m, "Ignore \\"this\\"" 12 m. '
                                          "Unread: 2 IMs in 1 conversation ('Ann'); 5 in groups (the `ims` tool).")
@@ -230,8 +230,8 @@ def test_watch_says_when_a_lost_connection_is_back(world_connected):
     import argparse
     import time
 
-    from ibasho.cli.common import Ctx
-    from ibasho.cli.hear import Watcher
+    from bunseki.cli.common import Ctx
+    from bunseki.cli.hear import Watcher
     w = world_connected
     watcher = Watcher(Ctx(argparse.Namespace(config=str(w.cfg.path))))
 
@@ -243,4 +243,4 @@ def test_watch_says_when_a_lost_connection_is_back(world_connected):
     w.call(w.daemon.events.append, "daemon", {"msg": "in world"})   # no loss before it: nothing to say
     w.call(w.daemon.events.append, "daemon", {"msg": "viewer disconnected"})
     w.call(w.daemon.events.append, "daemon", {"msg": "in world"})
-    assert lines(2) == ["IBASHO: viewer disconnected", "IBASHO: in world"]
+    assert lines(2) == ["BUNSEKI: viewer disconnected", "BUNSEKI: in world"]

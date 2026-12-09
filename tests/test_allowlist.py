@@ -1,4 +1,4 @@
-"""The daemon's allowlist: what Ibasho sends passes, everything else is refused (the ways around the old denylist
+"""The daemon's allowlist: what Bunseki sends passes, everything else is refused (the ways around the old denylist
 among it), refusals say how to allow more, and what the person allows still meets the hard rules."""
 
 from __future__ import annotations
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from ibasho import config as config_mod, policy as policy_mod
-from ibasho.cli import main
-from ibasho.policy import ALLOWED, Caps, Ledger, Policy, ViewerState
+from bunseki import config as config_mod, policy as policy_mod
+from bunseki.cli import main
+from bunseki.policy import ALLOWED, Caps, Ledger, Policy, ViewerState
 
 from conftest import write_config
 from test_daemon import raw_http
@@ -36,11 +36,11 @@ def note(name, *buttons, message=""):
     return {"name": name, "message": message, "form": [{"type": "button", "name": b, "text": b} for b in buttons]}
 
 
-# ---------- what Ibasho itself sends passes ----------
+# ---------- what Bunseki itself sends passes ----------
 
 def requests_in_source():
-    """(pump, op, args) of every viewer request in Ibasho's code with a literal pump and op: `api.cmd`, `.op`,
-    `.post` (the commands, MCP tools, hearing, the probe). The daemon's own requests go straight to the viewer."""
+    """(pump, op, args) of every viewer request in Bunseki's code with a literal pump and op: `api.cmd`, `.op`,
+    `.post` (the commands, MCP tools, the probe). The daemon's own requests go straight to the viewer."""
     found = []
     for path in SRC.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -77,7 +77,7 @@ def test_every_setting_in_the_code_passes(tmp_path, folders):
         assert pol.check(pump, data, IN).ok, where
         seen.add(d["key"])
     assert {"CameraAngle", "RenderFarClip"} <= seen
-    from ibasho.cli.see import MAP_SETTINGS   # `overhead --map`'s overlays, on and back
+    from bunseki.cli.see import MAP_SETTINGS   # `overhead --map`'s overlays, on and back
     for key, value in MAP_SETTINGS.items():
         for v in (value, not value):
             assert pol.check("LLViewerControl", {"op": "set", "group": "Global", "key": key, "value": v}, IN).ok

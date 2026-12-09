@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ibasho"
+name = "bunseki"
 version = "0.2.4"
 description = "Tools for an AI agent to drive an avatar of its own in Second Life through a LEAP-enabled viewer"
 readme = "README.md"
@@ -22,19 +22,19 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# `ibasho mcp`; written against the SDK's 2.x API (MCPServer), which 1.x doesn't have
+# `bunseki mcp`; written against the SDK's 2.x API (MCPServer), which 1.x doesn't have
 mcp = ["mcp>=2.0,<3"]
 # pytest-xdist: `pytest -n 4 --dist loadfile` runs the files side by side (each test has its own ports and folders)
 test = ["pytest>=8", "pytest-asyncio>=0.23", "pytest-xdist>=3"]
 
 [project.scripts]
-ibasho = "ibasho.cli:main"
+bunseki = "bunseki.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-ibasho = ["lsl/*.lsl"]
+bunseki = ["lsl/*.lsl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

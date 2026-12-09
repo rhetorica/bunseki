@@ -10,7 +10,7 @@ import urllib.request
 
 import pytest
 
-from ibasho.api import ApiError
+from bunseki.api import ApiError
 
 from conftest import World, write_config
 
@@ -41,7 +41,7 @@ def test_browsers_and_strangers_are_refused(world):
 
 def test_leap_port_wants_the_token(world):
     s = socket.create_connection(("127.0.0.1", world.cfg.leap_port), timeout=5)
-    s.sendall(b"IBASHO-LEAP/1 wrong-token 1\n")
+    s.sendall(b"BUNSEKI-LEAP/1 wrong-token 1\n")
     s.settimeout(5)
     assert s.recv(10) == b""      # closed on us
     s.close()

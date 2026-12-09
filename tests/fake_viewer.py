@@ -1,4 +1,4 @@
-"""A stand-in for the viewer on the far side of the real stub: it launches ibasho/stub.py with pipes, writes the
+"""A stand-in for the viewer on the far side of the real stub: it launches bunseki/stub.py with pipes, writes the
 viewer's binary-LLSD handshake into it, answers requests the daemon sends, and can post events on any pump."""
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import llsd
 
-from ibasho import stub
-from ibasho.leap import frame, read_frame, parse
-from ibasho.policy import slt_day
+from bunseki import stub
+from bunseki.leap import frame, read_frame, parse
+from bunseki.policy import slt_day
 
 BINARY_HEADER = b"<? LLSD/Binary ?>\n"   # what the viewer writes (llsd's own header differs in spacing)
 
@@ -65,8 +65,8 @@ class FakeViewer:
         h[("IbashoBuild", "create")] = lambda d: {"id": str(uuid.UUID(int=0x77)), "local_id": 77}
 
     async def start(self):
-        env = dict(os.environ, IBASHO_LEAP_PORT=str(self.port), IBASHO_LEAP_TOKEN=self.token,
-                   IBASHO_STUB_LOG=str(self.log or ""))
+        env = dict(os.environ, BUNSEKI_LEAP_PORT=str(self.port), BUNSEKI_LEAP_TOKEN=self.token,
+                   BUNSEKI_STUB_LOG=str(self.log or ""))
         self.proc = await asyncio.create_subprocess_exec(
             sys.executable, stub.__file__, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, env=env)
         self.write(self.reply_pump, {"command": self.command_pump, "features": {}})

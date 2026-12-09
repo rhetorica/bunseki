@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from ibasho import config as config_mod
-from ibasho import daemon as daemon_mod
-from ibasho.api import Api
+from bunseki import config as config_mod
+from bunseki import daemon as daemon_mod
+from bunseki.api import Api
 
 from fake_viewer import FakeViewer
 
@@ -152,7 +152,7 @@ def _sessions_dir(tmp_path_factory, monkeypatch):
 
 @pytest.fixture
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("IBASHO_HOME", str(tmp_path))
+    monkeypatch.setenv("BUNSEKI_HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     # the same folders off Windows, where the viewers read these instead of APPDATA
     monkeypatch.setenv("IBASHO_USER_DIR", str(tmp_path / "appdata" / "Ibasho"))

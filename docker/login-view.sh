@@ -1,16 +1,16 @@
 #!/bin/bash
-# The person's view of the virtual display, for the one login they do by hand (`ibasho login` runs this; it's
-# IBASHO_LOGIN_VIEW in the image). x11vnc shows the display, and noVNC serves it to a browser on port 6080 (our
-# ibasho.html, which adds pasting from the browser's clipboard, or noVNC's vnc.html), which
+# The person's view of the virtual display, for the one login they do by hand (`bunseki login` runs this; it's
+# BUNSEKI_LOGIN_VIEW in the image). x11vnc shows the display, and noVNC serves it to a browser on port 6180 (our
+# bunseki.html, which adds pasting from the browser's clipboard, or noVNC's vnc.html), which
 # the container publishes on the server's loopback only: the person reaches it through an SSH tunnel, with a
 # password made afresh each time. Nothing listens until a login starts, and the view closes by itself when the
 # viewer it was opened for exits.
 #
-#   ibasho-login-view start VIEWER_PID     prints what the person does
-#   ibasho-login-view stop
+#   bunseki-login-view start VIEWER_PID     prints what the person does
+#   bunseki-login-view stop
 set -u
-RUN=/tmp/ibasho-login-view
-PORT="${IBASHO_VIEW_PORT:-6080}"
+RUN=/tmp/bunseki-login-view
+PORT="${BUNSEKI_VIEW_PORT:-6180}"
 
 stop() {
   [ -f "$RUN/websockify.pid" ] && kill "$(cat "$RUN/websockify.pid")" 2>/dev/null
@@ -38,7 +38,7 @@ start)
   cat <<EOF
 The viewer is on this server's virtual screen. The person sees it in their own browser:
   1. On their computer: ssh -N -L $PORT:127.0.0.1:$PORT USER@SERVER   (the server's SSH login; leave it running)
-  2. In a browser there: http://localhost:$PORT/ibasho.html#password=$pass
+  2. In a browser there: http://localhost:$PORT/bunseki.html#password=$pass
      (Ctrl+V pastes into the viewer from there. If that page doesn't work, noVNC's own does, without pasting:
      http://localhost:$PORT/vnc.html?autoconnect=1&resize=scale&password=$pass)
 The view closes when the viewer does.

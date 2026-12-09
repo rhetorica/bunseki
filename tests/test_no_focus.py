@@ -9,9 +9,9 @@ import sys
 import psutil
 import pytest
 
-from ibasho import procs
-from ibasho.cli import lifecycle
-from ibasho.cli.common import Ctx
+from bunseki import procs
+from bunseki.cli import lifecycle
+from bunseki.cli.common import Ctx
 
 from conftest import write_config
 

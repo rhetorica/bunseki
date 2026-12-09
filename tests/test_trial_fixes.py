@@ -10,10 +10,10 @@ import time
 
 import pytest
 
-from ibasho import config as config_mod, policy as policy_mod
-from ibasho.api import ApiError
-from ibasho.cli import main
-from ibasho.policy import Caps, Ledger, Policy, ViewerState
+from bunseki import config as config_mod, policy as policy_mod
+from bunseki.api import ApiError
+from bunseki.cli import main
+from bunseki.policy import Caps, Ledger, Policy, ViewerState
 
 from test_daemon import raw_http
 
@@ -162,7 +162,7 @@ def test_snapshot_paths_over_http(world_connected):
 def test_persons_commands_refused_in_a_session(home, capsys, monkeypatch, args):
     from conftest import write_config
     cfg = write_config(home)
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
+    monkeypatch.setenv("BUNSEKI_SESSION", "s1")
     code, _, err = run(cfg.path, capsys, *args)
     assert code == 1 and "refused in the agent's sessions" in err
 
@@ -173,17 +173,17 @@ def test_another_config_is_refused_in_a_session(home, capsys, monkeypatch, tmp_p
     other = tmp_path / "other"
     other.mkdir()
     other_cfg = write_config(other)
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
+    monkeypatch.setenv("BUNSEKI_SESSION", "s1")
     code, _, err = run(other_cfg.path, capsys, "status")
     assert code == 1 and "`--config`" in err
     code, _, err = run(cfg.path, capsys, "status")    # the session's own config, spelled out: fine
     assert code == 0
 
 
-def test_ibasho_own_background_processes_arent_the_session(monkeypatch):
-    from ibasho import procs
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
-    assert "IBASHO_SESSION" not in procs.env_with(X=1)
+def test_bunseki_own_background_processes_arent_the_session(monkeypatch):
+    from bunseki import procs
+    monkeypatch.setenv("BUNSEKI_SESSION", "s1")
+    assert "BUNSEKI_SESSION" not in procs.env_with(X=1)
 
 
 def test_files_the_agent_names_stay_in_its_folders(home, capsys, monkeypatch, tmp_path):
@@ -192,7 +192,7 @@ def test_files_the_agent_names_stay_in_its_folders(home, capsys, monkeypatch, tm
     outside = tmp_path / "elsewhere"
     outside.mkdir()
     (outside / "secret.lsl").write_text("default {}", encoding="utf-8")
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
+    monkeypatch.setenv("BUNSEKI_SESSION", "s1")
     code, _, err = run(cfg.path, capsys, "script-save", "abc", "s", str(outside / "secret.lsl"))
     assert code == 1 and "reads only the agent's folder" in err
     code, _, err = run(cfg.path, capsys, "set-profile", "--about-file", str(outside / "secret.lsl"))

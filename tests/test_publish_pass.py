@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from ibasho import config as config_mod, policy as policy_mod
-from ibasho.cli import main
-from ibasho.cli import viewer as viewer_cmd
-from ibasho.policy import Caps, Ledger, Policy, StageError, ViewerState, stage_upload
+from bunseki import config as config_mod, policy as policy_mod
+from bunseki.cli import main
+from bunseki.cli import viewer as viewer_cmd
+from bunseki.policy import Caps, Ledger, Policy, StageError, ViewerState, stage_upload
 
 from conftest import World, write_config
 
@@ -158,19 +158,19 @@ def test_a_session_keeps_the_config_it_started_with(home, capsys, monkeypatch, t
     other_home = tmp_path / "other"
     other_home.mkdir()
     other = write_config(other_home)
-    monkeypatch.setenv("IBASHO_SESSION", "s-keep")
-    monkeypatch.setenv("IBASHO_CONFIG", str(cfg.path))
+    monkeypatch.setenv("BUNSEKI_SESSION", "s-keep")
+    monkeypatch.setenv("BUNSEKI_CONFIG", str(cfg.path))
     assert main(["status"]) == 0
-    monkeypatch.setenv("IBASHO_CONFIG", str(other.path))      # changed inside the session
+    monkeypatch.setenv("BUNSEKI_CONFIG", str(other.path))      # changed inside the session
     capsys.readouterr()
     assert main(["status"]) == 1 and "this session runs with the config" in capsys.readouterr().err
-    monkeypatch.delenv("IBASHO_CONFIG")
-    monkeypatch.setenv("IBASHO_HOME", str(other_home))        # the same through IBASHO_HOME
+    monkeypatch.delenv("BUNSEKI_CONFIG")
+    monkeypatch.setenv("BUNSEKI_HOME", str(other_home))        # the same through BUNSEKI_HOME
     assert main(["status"]) == 1
-    monkeypatch.setenv("IBASHO_CONFIG", str(cfg.path))
+    monkeypatch.setenv("BUNSEKI_CONFIG", str(cfg.path))
     assert main(["status"]) == 0
-    monkeypatch.setenv("IBASHO_SESSION", "s-other")             # another session binds on its first use
-    monkeypatch.setenv("IBASHO_CONFIG", str(other.path))
+    monkeypatch.setenv("BUNSEKI_SESSION", "s-other")             # another session binds on its first use
+    monkeypatch.setenv("BUNSEKI_CONFIG", str(other.path))
     assert main(["status"]) == 0
 
 
@@ -265,7 +265,7 @@ def test_the_daemon_hands_the_viewer_copies(home):
         assert Path(sent["path"]).read_bytes() == b"png"
         assert config_mod.inside(sent["path"], w.cfg.state_dir / "uploads")
         assert sent["max_cost"] == w.cfg.caps.max_upload_cost
-        from ibasho.api import ApiError
+        from bunseki.api import ApiError
         with pytest.raises(ApiError):
             w.api.cmd("IbashoAgent", "upload", {"path": str(life / "missing.png")})
     finally:
@@ -334,7 +334,7 @@ def test_update_goes_into_the_same_folder_and_keeps_the_old_one_until_it_starts(
     assert (folder / "IbashoViewer.exe").read_text() == "exe 0.1.0.27"
 
 
-def test_update_refuses_what_isnt_a_newer_ibasho_viewer(installed, capsys):
+def test_update_refuses_what_isnt_a_newer_bunseki_viewer(installed, capsys):
     cfg, dl, folder = installed
     for d in "abcd":
         (dl / d).mkdir()
@@ -369,7 +369,7 @@ def test_a_new_exe_name_updates_the_config_and_warns_of_the_firewall(installed, 
 
 def test_viewer_commands_are_the_persons(installed, capsys, monkeypatch):
     cfg, dl, folder = installed
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
+    monkeypatch.setenv("BUNSEKI_SESSION", "s1")
     code, _, err = run(cfg.path, capsys, "viewer", "update", str(release_zip(dl, "0.1.0.26")))
     assert code == 1 and "refused in the agent's sessions" in err
 
@@ -386,10 +386,10 @@ def test_set_viewer_path_keeps_the_rest(tmp_path):
 
 # ---------- what the review after the pass found ----------
 
-def test_background_ibasho_never_imports_from_the_callers_folder(tmp_path, monkeypatch):
-    from ibasho import procs
-    args = procs.ibasho_args("daemon")
-    assert args[1:4] == ["-P", "-m", "ibasho"]
+def test_background_bunseki_never_imports_from_the_callers_folder(tmp_path, monkeypatch):
+    from bunseki import procs
+    args = procs.bunseki_args("daemon")
+    assert args[1:4] == ["-P", "-m", "bunseki"]
     seen = {}
     monkeypatch.setattr(procs.subprocess, "Popen", lambda a, **kw: seen.update(kw) or type("P", (), {"pid": 1})())
     procs.spawn(["x"], tmp_path / "state" / "x.log") if (tmp_path / "state").mkdir() is None else None

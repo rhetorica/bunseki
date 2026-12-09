@@ -11,11 +11,11 @@ import time
 
 import pytest
 
-from ibasho import config as config_mod, geometry as geo, probe
-from ibasho.config import Caps
-from ibasho.eventlog import EventLog, involves
-from ibasho.leap import parse, read_frame, frame, encode
-from ibasho.policy import Ledger, Policy, RateLimiter, ViewerState
+from bunseki import config as config_mod, geometry as geo, probe
+from bunseki.config import Caps
+from bunseki.eventlog import EventLog, involves
+from bunseki.leap import parse, read_frame, frame, encode
+from bunseki.policy import Ledger, Policy, RateLimiter, ViewerState
 
 from conftest import write_config
 from fake_viewer import viewer_frame
@@ -70,9 +70,9 @@ def test_viewer_folders(tmp_path, monkeypatch):
     def cfg(**kw):
         return config_mod.Config(path=tmp_path / "config.toml", name="A", **kw)
 
-    ibasho = cfg(viewer_path="C:/Ibasho/IbashoViewer.exe")
-    assert ibasho.ibasho_viewer and ibasho.viewer_dirs() == [tmp_path / "Ibasho"]
-    assert ibasho.saved_login_file() == tmp_path / "Ibasho" / "user_settings" / "bin_conf.dat"
+    bunseki = cfg(viewer_path="C:/Ibasho/IbashoViewer.exe")
+    assert bunseki.ibasho_viewer and bunseki.viewer_dirs() == [tmp_path / "Ibasho"]
+    assert bunseki.saved_login_file() == tmp_path / "Ibasho" / "user_settings" / "bin_conf.dat"
     stock = cfg(viewer_path="C:/LL/SecondLifeViewer.exe")
     assert not stock.ibasho_viewer and stock.viewer_dirs() == [tmp_path / "SecondLife"]
     assert stock.saved_login_file() is None          # another viewer's folder could be anywhere
@@ -181,7 +181,7 @@ def test_the_viewers_own_switches_stay_off(tmp_path):
 
 
 def test_ledger_takes_the_viewers_higher_count(tmp_path):
-    from ibasho.policy import slt_day
+    from bunseki.policy import slt_day
     led = Ledger(tmp_path / "ledger.json")
     led.add_messages(5)
     led.sync_messages(slt_day(), 3)
@@ -368,9 +368,9 @@ def test_labels_skip_things_behind_and_far():
 # ---------- probe ----------
 
 def test_probe_parsing_and_drops():
-    p = probe.parse_attachment("IBASHO|probe|21.50|1.00:0.02,2.00:-0.10,3.00:-2.40,4.00:X")
+    p = probe.parse_attachment("BUNSEKI|probe|21.50|1.00:0.02,2.00:-0.10,3.00:-2.40,4.00:X")
     assert p.feet == 21.5 and probe.first_drop(p) == 3.0
-    assert probe.first_drop(probe.parse_attachment("IBASHO|probe|20|1:0,2:?,3:4.5")) is None
+    assert probe.first_drop(probe.parse_attachment("BUNSEKI|probe|20|1:0,2:?,3:4.5")) is None
     assert probe._ground({"terrain": 20.0, "hit": 23.0, "water": 20.0}) == 23.0
     assert probe._ground({"terrain": 15.0, "hit": None, "water": 20.0}) == 18.5
     assert probe._ground({"terrain": 12.0, "hit": 21.0, "water": 20.0}) == 21.0   # a dock over the water

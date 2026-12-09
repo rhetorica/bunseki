@@ -8,9 +8,9 @@ import time
 
 import pytest
 
-from ibasho.cli import see
-from ibasho.cli.hear import OBJECT_REPEAT
-from ibasho.policy import Caps, Ledger, Policy, ViewerState
+from bunseki.cli import see
+from bunseki.cli.hear import OBJECT_REPEAT
+from bunseki.policy import Caps, Ledger, Policy, ViewerState
 
 from conftest import write_config
 from test_resumed_trial import nobody_around, run
@@ -239,7 +239,7 @@ def test_an_object_repeating_itself_comes_as_a_digest(world_connected, capsys):
     assert len(live) == OBJECT_REPEAT
     assert lines[-1].startswith("object digest 'Line 3 Announcer' (0b1ec700) said 3 lines in 1 min, the last: "
                                 f"Stop {OBJECT_REPEAT} | Stop {OBJECT_REPEAT + 1} | Stop {OBJECT_REPEAT + 2}")
-    assert "`ibasho quiet 0b1ec700`" in lines[-1]
+    assert "`bunseki quiet 0b1ec700`" in lines[-1]
     code, out, _ = run(w, capsys, "look", "--noshot", "--all")
     said = [x for x in out.splitlines() if "Line 3 Announcer" in x]
     assert len(said) == 1 and f"said {OBJECT_REPEAT + 3} lines, the last: Stop {OBJECT_REPEAT + 2}" in said[0]

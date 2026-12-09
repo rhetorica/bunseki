@@ -12,10 +12,10 @@ import types
 
 import pytest
 
-from ibasho import config as config_mod
-from ibasho.cli import lifecycle, main, make
-from ibasho.cli.common import Ctx, explicit_username, looks_like_username, username_key
-from ibasho.policy import Caps, Ledger, Policy, ViewerState
+from bunseki import config as config_mod
+from bunseki.cli import lifecycle, main, make
+from bunseki.cli.common import Ctx, explicit_username, looks_like_username, username_key
+from bunseki.policy import Caps, Ledger, Policy, ViewerState
 
 from conftest import write_config
 
@@ -87,7 +87,7 @@ def test_seen_notification_ids_outlast_the_daemon(world_connected):
     w = world_connected
     w.emit("IbashoNotify", {"id": NOTE_ID, "name": "PaymentReceived", "type": "notify", "message": "x",
                             "form": [], "time": utc()})
-    from ibasho.daemon import NotifyIds
+    from bunseki.daemon import NotifyIds
     w.until(lambda: NOTE_ID in w.daemon.notify_ids)
     w.until(lambda: NOTE_ID in NotifyIds(w.cfg.state_dir / "notify_ids.json"))   # written just after
 
@@ -291,7 +291,7 @@ def test_a_login_the_grid_dropped_is_seen(world_connected, capsys):
     ctx = ctx_of(w)
     assert lifecycle.stranded(ctx, ctx.api.status(fresh=True)).startswith("the grid logged me out (You have been")
     code, out, _ = run(w, capsys, "status")
-    assert "LOGGED OUT by the grid" in out and "`ibasho up` logs back in" in out
+    assert "LOGGED OUT by the grid" in out and "`bunseki up` logs back in" in out
 
 
 def test_in_no_region_is_seen(world_connected, monkeypatch):
@@ -406,7 +406,7 @@ def test_the_start_place_is_only_given_on_second_lifes_main_grid(home):
 
 def test_the_persons_login_can_start_somewhere_other_than_home(home):
     """A new account's home can keep sending it somewhere that refuses it (seen 2026-11-03): `login --start`."""
-    from ibasho.cli.common import Fail
+    from bunseki.cli.common import Fail
     cfg = write_config(home, grid="secondlife", confirmed=True)
     assert lifecycle.start_slurl(cfg, "Sandbox Island") == ["--url", "secondlife://Sandbox%20Island/128/128/30"]
     cfg = write_config(home, grid="localhost-9000", confirmed=True)

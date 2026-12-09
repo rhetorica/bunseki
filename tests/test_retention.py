@@ -9,8 +9,8 @@ import time
 
 import psutil
 
-from ibasho import procs
-from ibasho.cli import main
+from bunseki import procs
+from bunseki.cli import main
 
 from conftest import write_config
 
@@ -32,7 +32,7 @@ def test_spawned_output_starts_afresh_past_its_cap(tmp_path, monkeypatch):
 
 
 def test_shot_leaves_the_ui_out_unless_asked(home, monkeypatch, capsys):
-    from ibasho.cli import see
+    from bunseki.cli import see
     cfg = write_config(home)
     asked = []
     monkeypatch.setattr(see, "take_shot", lambda ctx, noui=False, max_w=1280: asked.append(noui) or "x.png")

@@ -1,4 +1,4 @@
-"""The Linux side: finding the viewer's binary, its command line and environment, [server], and `ibasho mcp`'s
+"""The Linux side: finding the viewer's binary, its command line and environment, [server], and `bunseki mcp`'s
 WebSocket bridge. These run anywhere; the container itself is tested by hand (docs/linux.md)."""
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from ibasho import config as config_mod, launch, mcp_ws
-from ibasho.cli import lifecycle
+from bunseki import config as config_mod, launch, mcp_ws
+from bunseki.cli import lifecycle
 
 
 def linux_tree(tmp_path: Path) -> Path:
@@ -48,8 +48,8 @@ def test_linux_command_and_environment(tmp_path, monkeypatch):
 
 
 def test_leap_command_on_linux_names_python_absolutely():
-    _, value = launch.leap_command(Path("/opt/ibasho/bin/python3"), Path("/opt/x y/stub.py"), posix=True)
-    assert value == "/opt/ibasho/bin/python3 /opt/x\\ y/stub.py"
+    _, value = launch.leap_command(Path("/opt/bunseki/bin/python3"), Path("/opt/x y/stub.py"), posix=True)
+    assert value == "/opt/bunseki/bin/python3 /opt/x\\ y/stub.py"
 
 
 def write_config(tmp_path, server=""):
