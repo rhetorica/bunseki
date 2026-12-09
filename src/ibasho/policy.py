@@ -446,9 +446,18 @@ def how_to_allow(*entry) -> str:
             "(docs/safety.md says what that opens)")
 
 
+# The requests behind each switch of [features] (config.Features): refused while it's off.
+FEATURE_OPS = {
+    "places": {("IbashoAgent", "findPlaces")},
+    "profile": {("IbashoAgent", "setProfile"), ("IbashoAgent", "setDisplayName")},
+    "friendship": {("IbashoAgent", "offerFriendship")},
+    "calls": {("IbashoIM", "call"), ("IbashoIM", "answer")},
+}
+
+
 class Policy:
     def __init__(self, caps: Caps, ledger: Ledger, limiter: RateLimiter | None = None, chat_logs: bool = False,
-                 shots: Path | None = None, readable: list[Path] | None = None, allow=()):
+                 shots: Path | None = None, readable: list[Path] | None = None, allow=(), features_off=()):
         self.caps = caps
         self.ledger = ledger
         self.limiter = limiter or RateLimiter(caps.messages_per_minute)
@@ -457,6 +466,7 @@ class Policy:
         self.readable = readable or []     # the folders it may read files from for uploads (the agent's folder, the pictures)
         self.widen = Widening(allow)
         self.reserved = 0   # L$ in requests still waiting for the viewer's answer
+        self.feature_off = {po: f for f in features_off for po in FEATURE_OPS.get(f, ())}
 
     # -- files --
 
@@ -842,6 +852,9 @@ class Policy:
         if not state.logged_in and pump not in PRE_LOGIN_PUMPS and not (
                 pump == "_command" and op in PRE_LOGIN_COMMANDS) and not (pump == "LLViewerControl" and op == "get"):
             return refuse("the viewer isn't logged in yet (its login screen is the person's)", 409, rule="login")
+        if feature := self.feature_off.get((pump, op)):
+            return refuse(f"{pump} {op}: {feature} is off in this install (the person turns it on: features."
+                          f"{feature} in config.toml)", rule="features")
         if v := self._hard(pump, op, data):
             return v
         if v := self._allowlist(pump, op, data, notes):

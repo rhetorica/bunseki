@@ -67,6 +67,8 @@ def in_world(ctx: Ctx, query: str, a) -> tuple[search.Results | None, str]:
 
 def places(ctx: Ctx, a):
     cfg = ctx.cfg
+    if not cfg.features.places:
+        raise Fail("place search is off in this install (the person turns it on: features.places in config.toml)")
     query = " ".join(a.query).strip() or "*"
     a.page = max(a.page, 1)
     r, why = (None, "") if a.guide else in_world(ctx, query, a)

@@ -125,7 +125,8 @@ class Daemon:
         self.events = EventLog(cfg.events_dir, cfg.retention_days)
         self.ledger = Ledger(cfg.state_dir / "ledger.json")
         self.policy = Policy(cfg.caps, self.ledger, chat_logs=cfg.viewer_chat_logs, shots=cfg.shots_dir,
-                             readable=[cfg.agent_dir, cfg.shots_dir], allow=cfg.policy_allow)
+                             readable=[cfg.agent_dir, cfg.shots_dir], allow=cfg.policy_allow,
+                             features_off=cfg.features.off())
         self.config_mtime = cfg.path.stat().st_mtime if cfg.path.exists() else 0
         self.editor_lock = asyncio.Lock()
         self.peer: LeapPeer | None = None

@@ -393,8 +393,9 @@ class Bridge:
     OTHERS = {"inference/lifecycle", "inference/chunk", "state/rollback", "mcpl/manifest", "tools/lifecycle",
               "tools/observe"}
 
-    def __init__(self, config: str | None, instructions: str | None = None):
+    def __init__(self, config: str | None, instructions: str | None = None, enabled: bool = True):
         self.config = config
+        self.enabled = enabled             # features.mcpl: off, the host's offer of MCPL is ignored (plain MCP)
         self.instructions = instructions   # given to an MCPL host in place of the plain client's
         self.policy = Policy()
         self.mcpl = False                  # the host offered MCPL in `initialize`
@@ -472,7 +473,7 @@ class Bridge:
         if isinstance(msg, t.JSONRPCRequest):
             if msg.method == "initialize":
                 caps = (msg.params or {}).get("capabilities") or {}
-                self.mcpl = isinstance((caps.get("experimental") or {}).get("mcpl"), dict)
+                self.mcpl = self.enabled and isinstance((caps.get("experimental") or {}).get("mcpl"), dict)
                 self.init_id = msg.id
                 return False
             if msg.method == "tools/list":

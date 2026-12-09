@@ -50,8 +50,8 @@ def test_upload_cost_and_quote_must_be_what_they_say(pol):
         assert not v.ok and v.rule == "arguments", bad
     assert up(max_cost=0).data["max_cost"] == 0
     assert up(max_cost=10).data["max_cost"] == 10
-    assert up(max_cost=10_000).data["max_cost"] == 50          # never past the caps
-    assert up().data["max_cost"] == 50
+    assert up(max_cost=10_000).data["max_cost"] == Caps().max_upload_cost   # never past the caps
+    assert up().data["max_cost"] == Caps().max_upload_cost
     assert "max_cost" not in up(quote=True).data               # a quote spends nothing
     assert up(quote=False, max_cost=5).data["max_cost"] == 5
     mesh = p.check("IbashoAgent", {"op": "uploadMesh", "path": str(life / "m.dae"), "max_cost": -3}, IN)

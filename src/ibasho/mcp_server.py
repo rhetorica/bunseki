@@ -212,6 +212,15 @@ class Waiter:
 
 # ---------- the server ----------
 
+def features_off_for(config: str | None) -> set[str]:
+    """The [features] switched off in the config the server is bound to (all of them if it can't be read)."""
+    from . import config as config_mod
+    try:
+        return config_mod.load(Path(config) if config else None).features.off()
+    except config_mod.ConfigError:
+        return config_mod.Features().off()
+
+
 def build(config: str | None = None, bridge=None):
     """The MCP server, its tools bound to the config at `config` (default: IBASHO_CONFIG, else IBASHO_HOME's).
     `bridge`: the mcpl.Bridge it will be served through, if any."""
@@ -227,8 +236,11 @@ def build(config: str | None = None, bridge=None):
 
     server = MCPServer("ibasho", version=__version__, instructions=INSTRUCTIONS, log_level="WARNING")
     waiter = Waiter(bridge)
+    features_off = features_off_for(config)
 
-    def tool(read_only: bool = False, destructive: bool = False, name: str | None = None):
+    def tool(read_only: bool = False, destructive: bool = False, name: str | None = None, feature: str = ""):
+        if feature in features_off:   # switched off in [features]: the daemon would refuse it anyway
+            return lambda fn: fn
         ann = ToolAnnotations(read_only_hint=read_only, destructive_hint=destructive if not read_only else None,
                               open_world_hint=True)
         return server.tool(name=name, annotations=ann, structured_output=False)
@@ -409,7 +421,7 @@ def build(config: str | None = None, bridge=None):
         print it)."""
         return await call(context, argv("im", to, text))
 
-    @tool(name="call")   # `call` here is the helper every tool runs its command through
+    @tool(name="call", feature="calls")   # `call` here is the helper every tool runs its command through
     async def voice_call(context: Context, who: str | list[str] | None = None):
         """Start or join a voice call (needs voice chat on in the viewer): `who` is one person, a group, or an open
         conversation (as for im), or several people for a conference call. It rings them; an event says when it
@@ -417,7 +429,7 @@ def build(config: str | None = None, bridge=None):
         calls: they don't hear me."""
         return await call(context, argv("call", *([who] if isinstance(who, str) else who or [])))
 
-    @tool()
+    @tool(feature="calls")
     async def answer(context: Context, session: str | None = None, decline: bool = False):
         """Take a voice call that is ringing (a `call ... ringing` event), or decline it. session: which, when
         more than one rings (its s:... id or the caller's name). A one-to-one call rings for two minutes."""
@@ -428,7 +440,7 @@ def build(config: str | None = None, bridge=None):
         """Leave the voice call I'm in; back to nearby voice."""
         return await call(context, argv("hangup"))
 
-    @tool()
+    @tool(feature="friendship")
     async def friend(context: Context, who: str, message: str = ""):
         """Offer someone friendship (as for im: someone near, known or recent, or anyone by username). Their
         answer comes as a notification."""
@@ -440,7 +452,7 @@ def build(config: str | None = None, bridge=None):
         about text, picks and groups. who: as for im; "me" (the default) for my own."""
         return await call(context, argv("profile", who))
 
-    @tool()
+    @tool(feature="profile")
     async def set_profile(context: Context, about: str | None = None, image: str | None = None,
                           display_name: str | None = None):
         """Set my own profile: Ibasho passes on the text as given. People in Second Life open profiles to see who
@@ -499,7 +511,7 @@ def build(config: str | None = None, bridge=None):
             raise ToolError("give all three of x, y, z, or none")
         return await call(context, argv("tp", region, *(float(v) for v in coords if v is not None)))
 
-    @tool(read_only=True)
+    @tool(read_only=True, feature="places")
     async def places(context: Context, query: str = "*", category: str | None = None,
                      sort: Literal["relevance", "traffic", "quiet", "name"] = "relevance", guide: bool = False,
                      page: int = 1):
@@ -690,7 +702,7 @@ def serve(ctx: Ctx, a):
         import anyio
 
         from .mcpl import Bridge
-        bridge = Bridge(a.config, INSTRUCTIONS_LIVE)
+        bridge = Bridge(a.config, INSTRUCTIONS_LIVE, enabled="mcpl" not in features_off_for(a.config))
         server = build(a.config, bridge)
     except ImportError as e:
         raise Fail(f"`ibasho mcp` needs the MCP extra: pip install \"ibasho[mcp]\" ({e})") from None

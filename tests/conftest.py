@@ -50,6 +50,9 @@ def write_config(home: Path, **over) -> config_mod.Config:
     grid = over.pop("grid", "localhost-9000")
     confirmed = over.pop("confirmed", False)
     viewer = over.pop("viewer", "")
+    # [features]: all on unless a test names the ones it wants (the switches have tests of their own)
+    on = over.pop("features", None)
+    features = "\n".join(f"{k} = {str(on is None or k in on).lower()}" for k in vars(config_mod.Features()))
     caps = "\n".join(f"{k} = {v!r}" if not isinstance(v, str) else f'{k} = "{v}"' for k, v in over.items())
     text = f"""
 [agent]
@@ -64,6 +67,8 @@ path = '{viewer}'
 leap = {ports['leap']}
 http = {ports['http']}
 editor = {ports['editor']}
+[features]
+{features}
 [caps]
 {caps}
 """

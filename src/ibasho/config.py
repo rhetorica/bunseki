@@ -48,13 +48,30 @@ def is_linden_grid(grid: str) -> bool:
 
 @dataclass
 class Caps:
-    max_payment: int = 100            # L$ per payment or purchase
-    max_session_spend: int = 500      # L$ per login
-    max_daily_spend: int = 1000       # L$ per SLT day, across logins
-    max_upload_cost: int = 50         # L$ per upload
+    # Low, for testing: money events (`money`, llSetPayPrice, llTransferLindenDollars) need only a few L$, and an
+    # upload (a texture is L$10) rarely more than 25.
+    max_payment: int = 25             # L$ per payment or purchase
+    max_session_spend: int = 100      # L$ per login
+    max_daily_spend: int = 200        # L$ per SLT day, across logins
+    max_upload_cost: int = 25         # L$ per upload
     messages_per_day: int = 3000      # Linden Lab allows 5,000 per owner per SLT day; stay well under
     messages_per_minute: int = 20
     maturity: str = "moderate"        # general | moderate | adult
+
+
+@dataclass
+class Features:
+    """What a test harness doesn't need: features that search, socialise or speak for the account. Off unless the
+    person turns them on ([features] in config.toml); the daemon refuses their requests while off, and the MCP
+    server leaves their tools out."""
+    places: bool = False      # place search: as the account in world, and Linden Lab's public search pages
+    profile: bool = False     # setting my own profile (about text, picture) and display name
+    friendship: bool = False  # offering friendship
+    calls: bool = False       # starting and answering voice calls
+    mcpl: bool = False        # pushing the world's events to MCP hosts that speak MCPL
+
+    def off(self) -> set[str]:
+        return {k for k, v in vars(self).items() if not v}
 
 
 @dataclass
@@ -101,6 +118,7 @@ class Config:
     probe_channel: int = 0
     caps: Caps = field(default_factory=Caps)
     server: Server = field(default_factory=Server)
+    features: Features = field(default_factory=Features)
     policy_allow: list[str] = field(default_factory=list)   # the person's additions to the daemon's allowlist
 
     # ---- derived ----
@@ -407,6 +425,11 @@ def load(path: Path | None = None) -> Config:
         if k in server and isinstance(v, float) and isinstance(server[k], int) and not isinstance(server[k], bool):
             server[k] = float(server[k])
         setattr(c.server, k, _get(server, k, type(v), v))
+    features, fdefaults = raw.get("features", {}), Features()
+    if not isinstance(features, dict) or (unknown := set(features) - set(vars(fdefaults))):
+        raise ConfigError(f"[features]: unknown keys {sorted(unknown) if isinstance(features, dict) else features!r}")
+    for k, v in vars(fdefaults).items():
+        setattr(c.features, k, _get(features, k, bool, v))
     validate(c)
     return c
 
@@ -495,10 +518,11 @@ dir = ''            # empty = a "data" folder beside this file (a relative path 
 retention_days = 7  # days the event log and pictures are kept
 
 [caps]
-max_payment = 100         # L$ per payment or purchase
-max_session_spend = 500   # L$ per login
-max_daily_spend = 1000    # L$ per day (Second Life time)
-max_upload_cost = 50      # L$ per upload
+# Low, for testing: money events need only a few L$, and an upload (a texture is L$10) rarely more than 25.
+max_payment = 25          # L$ per payment or purchase
+max_session_spend = 100   # L$ per login
+max_daily_spend = 200     # L$ per day (Second Life time)
+max_upload_cost = 25      # L$ per upload
 messages_per_day = 3000   # local chat lines, IMs, offers and gives (chat to scripts doesn't count); Linden Lab's
                           # limit is 5,000 for all your agents together. The Ibasho viewer is set to the same cap.
 messages_per_minute = 20
@@ -514,6 +538,15 @@ maturity = "moderate"     # general | moderate | adult
 # this machine. Read docs/safety.md first. These hold only while the agent can't edit this file: that's for the
 # harness's setup to see to (docs/setup.md).
 allow = []
+
+[features]
+# Features a test harness doesn't need, off by default: the daemon refuses them and the MCP server leaves their
+# tools out. Turning one on is the person's call.
+#places = false            # place search, as this account in world and on Linden Lab's public search pages
+#profile = false           # setting my own profile and display name
+#friendship = false        # offering friendship
+#calls = false             # starting and answering voice calls
+#mcpl = false              # pushing events to MCP hosts that speak MCPL
 
 [probe]
 # Only for viewers without IbashoAgent probeGround: the channel a worn probe attachment listens on
