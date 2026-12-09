@@ -1,8 +1,7 @@
 # The container's own sound server (PulseAudio, started by the entrypoint). Nothing here reaches speakers: every
-# sink is a null sink, and only hearing records them (docs/hearing.md).
+# sink is a null sink, and nothing records them.
 #   ibasho_world   the viewer's own sound (the default sink)
-#   ibasho_voice   voice chat (`ibasho up` points the viewer's voice output here); recorded only if
-#                  hearing.voice_device says so
+#   ibasho_voice   voice chat, kept apart from the viewer's own sound
 #   ibasho_silence what the viewer's microphone hears: nothing (Ibasho never speaks in voice)
 load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/ibasho-pulse/native
 load-module module-null-sink sink_name=ibasho_world sink_properties=device.description=Ibasho_world

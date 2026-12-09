@@ -76,7 +76,7 @@ def test_every_setting_in_the_code_passes(tmp_path, folders):
             data["value"] = "a device" if d["key"] == "VoiceOutputAudioDevice" else 1.0
         assert pol.check(pump, data, IN).ok, where
         seen.add(d["key"])
-    assert {"CameraAngle", "RenderFarClip", "VoiceOutputAudioDevice", "AudioLevelMusic"} <= seen
+    assert {"CameraAngle", "RenderFarClip"} <= seen
     from ibasho.cli.see import MAP_SETTINGS   # `overhead --map`'s overlays, on and back
     for key, value in MAP_SETTINGS.items():
         for v in (value, not value):

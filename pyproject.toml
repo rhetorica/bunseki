@@ -22,8 +22,6 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# av<19: PyAV 19 broke faster-whisper 1.2.1's decode_audio (Ibasho decodes itself, but anything calling it breaks)
-hearing = ["faster-whisper>=1.1", "av<19", "numpy>=1.26"]
 # `ibasho mcp`; written against the SDK's 2.x API (MCPServer), which 1.x doesn't have
 mcp = ["mcp>=2.0,<3"]
 # pytest-xdist: `pytest -n 4 --dist loadfile` runs the files side by side (each test has its own ports and folders)
@@ -36,16 +34,7 @@ ibasho = "ibasho.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ibasho = ["lsl/*.lsl", "keeper/*.json"]
-
-[tool.setuptools.data-files]
-# The life folder template the keeper copies for a new agent (outside the package so it's easy to find).
-"share/ibasho/life-template" = ["life-template/README.md"]
-"share/ibasho/life-template/journal" = ["life-template/journal/.keep"]
-"share/ibasho/life-template/people" = ["life-template/people/.keep"]
-"share/ibasho/life-template/places" = ["life-template/places/.keep"]
-# added to the life folder by `ibasho tool setup`, not when it's made
-"share/ibasho/life-template/tools" = ["life-template/tools/README.md"]
+ibasho = ["lsl/*.lsl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

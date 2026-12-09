@@ -1,5 +1,5 @@
 """The last fixes from the real-grid trial: reading a notecard anywhere, my own sky, a teleport to a region the map
-doesn't know, `view` given an object, a chatty object quieted or digested, and hearing saying what it is."""
+doesn't know, `view` given an object, a chatty object quieted or digested."""
 
 from __future__ import annotations
 
@@ -263,16 +263,3 @@ def test_listen_leaves_quieted_objects_out(world_connected, capsys):
     t.join()
     assert code == 0 and "Ann Example: lovely day" in out and "market" not in out
     assert "(1 line from quieted objects left out)" in out
-
-
-# ---------- hearing says what it is ----------
-
-def test_the_wake_prompt_says_hearing_is_words_only(home):
-    from ibasho.keeper.runner import hearing_note
-    cfg = write_config(home)
-    assert hearing_note(cfg) == ""
-    text = cfg.path.read_text(encoding="utf-8") + "\n[hearing]\nenabled = true\n"
-    cfg.path.write_text(text, encoding="utf-8")
-    from ibasho import config as config_mod
-    note = hearing_note(config_mod.load(cfg.path))
-    assert "Hearing is on" in note and "music" in note and "words" in note

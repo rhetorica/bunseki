@@ -11,7 +11,7 @@
   the caps it sets, starting the script editor) go straight out.
 
 Endpoints: GET /status, POST /cmd {pump, data, timeout?, wait?}, POST /listen {pump}, GET /events?since&wait&kinds,
-POST /event {kind, data} (for side channels like hearing), POST /rpc {method, params?, timeout?} (script editor),
+POST /event {kind, data} (for side channels such as a test runner), POST /rpc {method, params?, timeout?} (script editor),
 POST /forget {ids, names} or {kinds, after?}, POST /shutdown.
 """
 
@@ -35,10 +35,9 @@ import aiohttp
 from aiohttp import web
 
 from . import __version__, procs
-from .config import Config, ConfigError, MATURITY, flag_check, is_linden_grid, leap_token
+from .config import Config, MATURITY, flag_check, is_linden_grid, leap_token
 from .editor import EditorClient, RPCError
 from .eventlog import EventLog, involves, notification_time
-from .hearing import settings as hearing_settings
 from .leap import AUTH_MAGIC, LeapError, LeapPeer, parse, read_frame, to_jsonable
 from .policy import UPLOAD_OPS, Ledger, Policy, StageError, ViewerState, prune_staged, stage_upload
 
@@ -456,19 +455,8 @@ class Daemon:
             except OSError:
                 pass
 
-    def heard_retention_s(self) -> float:
-        try:
-            days = hearing_settings.load(self.cfg).retention_days
-        except ConfigError as e:
-            days = hearing_settings.Hearing().retention_days
-            log.warning("hearing settings unreadable (%s); keeping heard speech %g days", e, days)
-        return days * 86400
-
     def prune(self):
         self.events.prune()
-        heard_cutoff = time.time() - self.heard_retention_s()
-        kinds = set(hearing_settings.HEARD_KINDS)
-        self.events.forget(lambda e: e["kind"] in kinds and e["t"] < heard_cutoff)
         if not self.cfg.viewer_chat_logs:
             self.prune_transcripts()
         prune_staged(self.cfg.state_dir / "uploads")
@@ -733,7 +721,7 @@ def make_app(d: Daemon) -> web.Application:
     @routes.post("/forget")
     async def forget(req):
         b = await body(req)
-        if b.get("kinds") is not None:  # everything of some kinds (what hearing heard has no speaker), since `after`
+        if b.get("kinds") is not None:  # everything of some kinds, since `after`
             kinds = b["kinds"]
             if not isinstance(kinds, list) or not kinds or not all(isinstance(k, str) for k in kinds):
                 return json_error(400, "kinds: a list of event kinds")

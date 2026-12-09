@@ -197,17 +197,3 @@ def test_chat_lines_are_spaced_for_the_viewer(world_connected):
     w.until(lambda: len(w.viewer.sent("LLChatBar", "sendChat")) == 2)
     at = [t for (p, d), t in zip(w.viewer.received, w.viewer.received_at) if p == "LLChatBar"]
     assert at[1] - at[0] >= 1.0
-
-
-def test_heard_speech_has_its_own_retention(world):
-    from ibasho.hearing.settings import HEARD_KINDS
-    old = time.time() - 3 * 86400
-    log = world.daemon.events
-    for kind in HEARD_KINDS:
-        world.call(log.append, kind, {"text": "long ago"}, old)
-    world.call(log.append, "chat", {"message": "long ago too"}, old)
-    world.call(log.append, "heard", {"text": "just now"})
-    world.call(world.daemon.prune)           # hearing.retention_days defaults to 2; the rest keeps 7
-    left = [(e["kind"], (e["data"].get("text") or e["data"].get("message"))) for e in world.api.events(0)
-            if e["kind"] != "daemon"]
-    assert left == [("chat", "long ago too"), ("heard", "just now")]

@@ -5,7 +5,7 @@ the MCP server, `ibasho raw` or another program on the HTTP API. Two layers:
 
 - the allowlist (`ALLOWED`): the viewer APIs and ops the daemon passes on, with their arguments checked where an
   op names a setting, a notification, a file or a place. Unknown means refused. It holds what Ibasho's own
-  commands, MCP tools, hearing and keeper send, the Ibasho viewer's APIs for living in the world, and the stock
+  commands and MCP tools send, the Ibasho viewer's APIs for living in the world, and the stock
   ops for the avatar, inventory, outfits and gestures. The person can add to it in config.toml (`[policy] allow`,
   `Widening`); the agent can't.
 - the hard rules, which hold for everything, added or not (docs: README "Safety defaults"):
@@ -265,7 +265,7 @@ RENDER_SETTINGS = re.compile(r"^Render[A-Z]\w*$")
 # ...but not the ones for debugging the renderer or its startup, which can leave the viewer unable to start
 NOT_RENDER_SETTINGS = re.compile(r"^Render(Debug|GL|InitError|Nsight|MaxOpenGLVersion|PerformanceTest|AppleUse|"
                                  r"ShaderCache|AutoMuteLogging)")
-TEXT_SETTINGS = {"VoiceOutputAudioDevice"}   # the one text setting: hearing points voice chat at its device
+TEXT_SETTINGS = {"VoiceOutputAudioDevice"}   # the one text setting: the output device voice chat plays on
 # Readable, not changeable: the grid, and how much of the machine the viewer leaves to the rest of it (the
 # person's choice: a viewer that stops yielding takes the graphics card from whatever else they run).
 READ_ONLY_SETTINGS = {"CurrentGrid", "IbashoSpectator", "YieldTime", "BackgroundYieldTime"}

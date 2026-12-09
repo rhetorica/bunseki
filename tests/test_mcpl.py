@@ -45,8 +45,6 @@ def test_tags_say_what_each_thing_is():
     assert tags(Wake("x", event=ev("notify", name="TeleportOffered")))[1] == ["chat:addressed", "ibasho:offer"]
     assert tags(Wake("x", event=ev("notify", name="RegionRestartMinutes"))) == (mcpl.NOTICES,
                                                                                  ["chat:system", "ibasho:notice"])
-    assert tags(Wake("x", event=ev("heard", text="hello Testy", me=True), named=True))[1] == ["chat:mention", "chat:addressed",
-                                                                                   "ibasho:heard"]
     assert tags(Wake("x", event=ev("money", dir="in", amount=5)))[1] == ["chat:system", "chat:addressed",
                                                                           "ibasho:payment"]
     # the vocabulary declared is the one used

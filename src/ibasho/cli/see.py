@@ -570,7 +570,7 @@ def parcel(ctx: Ctx, a):
         allowed = "voice" in p.get("allowed", [])
         print(f"  voice chat: {'allowed' if allowed else 'off'} here; mine "
               + ("on (people shows who's in voice and speaking)" if r["my_voice"] else
-                 "off (the person running me turns it on: docs/hearing.md, Voice chat)"))
+                 "off (the person running me turns it on: server.voice in the config)"))
     if p.get("desc"):
         print(f"  desc: {p['desc']!r}")
 

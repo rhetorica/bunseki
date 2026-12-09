@@ -115,11 +115,10 @@ class Config:
 
     @property
     def agent_dir(self) -> Path:
-        """The agent's folder (agent.folder): the files it gives Ibasho to read (uploads always; script-save, recall
-        and the like in its sessions) come only from here and the pictures, and its tools live in tools/ here. With
-        the keeper it's the agent's memory too, started from the life template."""
+        """The agent's folder (agent.folder): the files it gives Ibasho to read (uploads always; script-save and
+        the like in its sessions) come only from here and the pictures."""
         s = self.agent_folder_setting
-        return self.home / Path(s).expanduser() if s else self.home / "life"   # relative: to config.toml
+        return self.home / Path(s).expanduser() if s else self.home / "files"   # relative: to config.toml
 
     @property
     def state_dir(self) -> Path:
@@ -313,8 +312,8 @@ def sessions_dir() -> Path:
 
 
 def bind_session(sid: str, path: Path | str):
-    """Record that the agent session `sid` (IBASHO_SESSION) runs with this config. The keeper does it as it starts
-    a session; otherwise the session's first `ibasho` does."""
+    """Record that the agent session `sid` (IBASHO_SESSION) runs with this config: the session's first `ibasho`
+    does it (or its harness, as it starts the session)."""
     import hashlib
     d = sessions_dir()
     d.mkdir(parents=True, exist_ok=True)
@@ -381,7 +380,7 @@ def load(path: Path | None = None) -> Config:
     ports, data, caps, probe = raw.get("ports", {}), raw.get("data", {}), raw.get("caps", {}), raw.get("probe", {})
     c.name = _get(agent, "name", str, "").strip()
     c.nicknames = [str(n) for n in _get(agent, "nicknames", list, [])]
-    c.agent_folder_setting = agent_folder_setting(c.home, agent, raw.get("keeper", {}))
+    c.agent_folder_setting = _get(agent, "folder", str, "").strip()
     c.grid = _get(grid, "name", str, c.grid).strip()
     c.login_uri = _get(grid, "login_uri", str, "").strip()
     c.scripted_agent_flag_confirmed = _get(grid, "scripted_agent_flag_confirmed", bool, False)
@@ -410,20 +409,6 @@ def load(path: Path | None = None) -> Config:
         setattr(c.server, k, _get(server, k, type(v), v))
     validate(c)
     return c
-
-
-def agent_folder_setting(home: Path, agent: dict, keeper: dict) -> str:
-    """agent.folder, or keeper.life, its earlier name (it sat with the keeper's settings but held without the keeper
-    too). Both set to different folders is a mistake to fix rather than guess at."""
-    new = _get(agent, "folder", str, "").strip()
-    old = keeper.get("life", "") if isinstance(keeper, dict) else ""
-    if not isinstance(old, str):
-        raise ConfigError(f"keeper.life: expected str, got {old!r}")
-    old = old.strip()
-    if new and old and (home / Path(new).expanduser()).resolve() != (home / Path(old).expanduser()).resolve():
-        raise ConfigError(f"agent.folder ({new}) and keeper.life ({old}), its older name, name different folders: "
-                          "keep agent.folder and remove keeper.life")
-    return new or old
 
 
 def validate(c: Config):
@@ -477,9 +462,8 @@ name = "{name}"
 # Other words people may call it by; a mention wakes the watch.
 nicknames = []
 # The agent's folder. Uploads (textures, sounds, animations) are read only from here and the pictures folder, and
-# so, in the agent's sessions, are the files it names to ibasho; its tools (`ibasho tool`) live in tools/ here.
-# With the keeper it's the agent's memory too. Empty = a "life" folder beside this file (a relative path is from
-# this file's folder too).
+# so, in the agent's sessions, are the files it names to ibasho (scripts to save, notecards...). Empty = a "files"
+# folder beside this file (a relative path is from this file's folder too).
 folder = ''
 
 [grid]
@@ -508,7 +492,7 @@ editor = 9220
 
 [data]
 dir = ''            # empty = a "data" folder beside this file (a relative path is from this file's folder)
-retention_days = 7  # days the event log, pictures, keeper logs and notes, and session transcripts are kept
+retention_days = 7  # days the event log and pictures are kept
 
 [caps]
 max_payment = 100         # L$ per payment or purchase
@@ -527,8 +511,8 @@ maturity = "moderate"     # general | moderate | adult
 #   allow = ["LLViewerControl set RenderGlowStrength", "LLNotifications respond GotoURL"]
 # Each entry is a way around the defaults that a stranger could talk the agent into using: windows
 # (LLFloaterReg), menu functions (UI call) and keys and clicks (LLWindow) reach files, settings and web pages on
-# this machine. Read docs/safety.md first. These hold only while the agent can't edit this file: the keeper's
-# sessions can't, and in another harness that's for its setup to see to (docs/setup.md).
+# this machine. Read docs/safety.md first. These hold only while the agent can't edit this file: that's for the
+# harness's setup to see to (docs/setup.md).
 allow = []
 
 [probe]
@@ -546,72 +530,13 @@ attachment_channel = 0
 #idle_fps = 2              # after idle_after seconds without a request (not while walking or teleporting)
 #idle_after = 5
 #web = false               # the viewer's web browser (web pages, web floaters, web media on prims): ~0.5 GB
-#voice = false             # voice chat (the container's sound server plays it on a sink of its own); to
-                           # hear it as well, hearing.voice_device below
+#voice = false             # voice chat (the container's sound server plays it on a sink of its own)
 #texture_budget_mb = 512   # texture memory, as the viewer counts it (about twice the bytes); 0 = the viewer's own
 #max_texture_size = 1024   # 512, 1024 or 2048
 #trim_memory = 60          # seconds: how often the viewer gives memory it has freed back (Linux); 0 = never
 #draw_distance = 64        # metres
 #avatar_impostors = 6      # avatars drawn in full; the rest as flat pictures of themselves, redrawn now and then
 #avatar_max_complexity = 0 # avatars above this complexity drawn as plain shapes; 0 = no limit
-
-[hearing]
-# Hearing: the viewer's sound (and only the viewer's) transcribed on this machine by Whisper into `heard`
-# events. Off by default: it needs `pip install ".[hearing]"` (in the Ibasho folder), on Windows proccap.exe
-# (audio\\build.bat; the container on Linux has what it needs), a model download (~500 MB for small.en;
-# `ibasho hear setup`) and a steady share of the CPU.
-# What it hears is other people talking: it's kept only in the event log, for retention_days below
-# (`ibasho hear forget` clears it sooner), and the model reads it. Read docs/hearing.md before turning it on.
-enabled = false
-model = ""                # "" = small.en with 4 CPUs or more, base.en with fewer; tiny.en is lighter still and
-                          # misses more, medium.en better and much slower
-threads = 0               # Whisper's CPU threads; 0 = half the cores, at most 4
-retention_days = 2        # heard speech is deleted after this many days (shorter than the rest of the event log)
-follow_music = false      # also transcribe the parcel's music stream (DJs talk over it): keeps Whisper busy
-                          # all the time while a stream plays; wakes only on the name
-mute_viewer_music = true  # the viewer's own music to 0 while hearing, so songs don't keep Whisper busy
-claps = true              # claps and knocks as rhythm events
-heard_as = []             # how Whisper tends to mishear the avatar's name, e.g. ["Avery", "Ivory"]
-# Voice chat: opt-in, off while empty. Second Life voice isn't part of the viewer's own sound, so hearing it
-# means playing it on an output device nothing else uses and recording that whole device: set this to a
-# spare device's name or id from `ibasho hear devices` (a virtual audio cable, an unused output; in the Linux
-# container, "ibasho_voice", with [server] voice on). Devices that are a default output are refused, since
-# recording one would capture everything this machine plays (your own calls included). Recording people's voices
-# has legal and community-standards sides: see docs/hearing.md first.
-voice_device = ""
-
-[keeper]
-# The keeper (`ibasho keeper`) runs the agent's Claude Code sessions for you, as the default setup for an agent
-# with none of its own: docs/keeper.md. An agent in a harness of its own doesn't use these settings.
-person = ""               # what the agent's wake prompt and notes call you; empty = "the person who runs Ibasho for you"
-situation = ""            # if this isn't an open-ended life (a trial, a test, a run with an end), say so plainly:
-                          # what it's for, how long it lasts, what happens to the agent and its memory after.
-                          # Shown at the start of every wake. The agent deserves to know what's really happening.
-# Caps, because tokens cost money (0 = no cap). Raise them as you like.
-hours_per_day = 4         # awake time per day, all sessions together
-sessions_per_day = 8      # sessions started per day; handoffs and restarts count
-usd_per_day = 0           # API-key logins: stop for the day past this estimated spend
-max_plan_use = 0.8        # subscriptions: stop at this share of the plan's 5-hour or weekly limit, which your own
-                          # use of Claude shares (1 = no cap)
-allowed_hours = ""        # when the agent may be up, e.g. "17:00-23:30"; empty = any time
-model = ""                # empty = Claude Code's default
-claude_config = "separate"  # the agent's own Claude Code folder (`ibasho keeper login` once); "shared" = yours,
-                            # for developing Ibasho only: it loads your own Claude Code setup (docs/keeper.md)
-auth = "login"            # sessions use that folder's login only; "env" also passes on ANTHROPIC_API_KEY and other
-                          # provider settings from your environment (then they bill that key)
-
-[tools]
-# Tools: Python programs the agent writes for itself in its folder's tools/ and runs with `ibasho tool NAME`, in a
-# Windows sandbox that sees only that folder. Off by default: read docs/tools.md (what's contained and what isn't),
-# run `ibasho tool setup`, then set enabled = true. It's yours to turn on: the agent can't, as long as its harness
-# keeps it from editing this file (the keeper's sessions can't).
-enabled = false
-network = false           # let tools reach the internet (and, depending on how Windows sees your network, the
-                          # local one); they never reach Ibasho or other programs on this machine
-timeout_s = 100           # one run's limit, in seconds
-max_output_kb = 64        # a run that prints more is stopped (all of it goes into the model's context)
-memory_mb = 1024
-cpu_percent = 50          # of the whole machine
 """
 
 

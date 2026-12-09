@@ -121,7 +121,7 @@ def wake_worthy(e: dict, me: str | None, money_events: bool = False) -> bool:
         return bool(d.get("after_failure"))
     if k in ("autopilot", "object_created", "object_properties", "move_done"):
         return False
-    return bool(isinstance(d, dict) and d.get("wake"))   # side channels (hearing, the keeper) say so themselves
+    return bool(isinstance(d, dict) and d.get("wake"))   # side channels say so themselves
 
 
 def notable(e: dict, me: str | None, money_events: bool = False) -> bool:
@@ -491,7 +491,7 @@ class Watcher:
         if e["kind"] == "chat" and d.get("from_id") == self.me:
             self.last_said = time.time()
         text = str(d.get("message") or d.get("text") or "")
-        named = bool(self.me_re and self.me_re.search(text)) or (e["kind"].startswith("heard") and bool(d.get("me")))
+        named = bool(self.me_re and self.me_re.search(text))
         if GroupDigest.is_group(e):
             if not self.groups.take(e):
                 return None

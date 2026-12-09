@@ -13,7 +13,6 @@ import pytest
 from ibasho import config as config_mod, policy as policy_mod
 from ibasho.api import ApiError
 from ibasho.cli import main
-from ibasho.keeper import settings as keeper_settings
 from ibasho.policy import Caps, Ledger, Policy, ViewerState
 
 from test_daemon import raw_http
@@ -158,9 +157,7 @@ def test_snapshot_paths_over_http(world_connected):
 # ---------- the person's commands, refused in the agent's sessions ----------
 
 @pytest.mark.parametrize("args", [
-    ("login",), ("init",), ("uninstall",), ("keeper", "status"), ("keeper", "start"), ("selfcheck", "--reset"),
-    ("tool", "setup"), ("tool", "install", "numpy"), ("hear", "setup"), ("hear", "run", "--pid", "4"),
-    ("hear", "run", "--file", "x.wav"),
+    ("login",), ("init",), ("uninstall",), ("selfcheck", "--reset"), ("viewer", "install", "x.zip"),
 ])
 def test_persons_commands_refused_in_a_session(home, capsys, monkeypatch, args):
     from conftest import write_config
@@ -177,9 +174,9 @@ def test_another_config_is_refused_in_a_session(home, capsys, monkeypatch, tmp_p
     other.mkdir()
     other_cfg = write_config(other)
     monkeypatch.setenv("IBASHO_SESSION", "s1")
-    code, _, err = run(other_cfg.path, capsys, "tool", "list")
+    code, _, err = run(other_cfg.path, capsys, "status")
     assert code == 1 and "`--config`" in err
-    code, _, err = run(cfg.path, capsys, "tool", "list")    # the session's own config, spelled out: fine
+    code, _, err = run(cfg.path, capsys, "status")    # the session's own config, spelled out: fine
     assert code == 0
 
 
@@ -197,8 +194,6 @@ def test_files_the_agent_names_stay_in_its_folders(home, capsys, monkeypatch, tm
     (outside / "secret.lsl").write_text("default {}", encoding="utf-8")
     monkeypatch.setenv("IBASHO_SESSION", "s1")
     code, _, err = run(cfg.path, capsys, "script-save", "abc", "s", str(outside / "secret.lsl"))
-    assert code == 1 and "reads only the agent's folder" in err
-    code, _, err = run(cfg.path, capsys, "recall", "anything", "--dir", str(outside))
     assert code == 1 and "reads only the agent's folder" in err
     code, _, err = run(cfg.path, capsys, "set-profile", "--about-file", str(outside / "secret.lsl"))
     assert code == 1 and "reads only the agent's folder" in err
@@ -303,17 +298,6 @@ def test_exit_on_wake_brings_held_group_chat_along(world_connected, capsys):
     lines = out.strip().splitlines()
     assert lines[0].endswith("ann.example (aaaaaaaa): hi!")
     assert lines[1] == "group digest [Builders] 1 msgs: x: anyone seen the sandbox?"
-
-
-def test_other_keepers_keep_settings_in_a_table_of_their_own(home):
-    from conftest import write_config
-    cfg = write_config(home)
-    base = cfg.path.read_text(encoding="utf-8")
-    cfg.path.write_text(base + '\n[keeper]\nhours_per_day = 2\n[keeper.mine]\nwhatever = "yes"\n', encoding="utf-8")
-    assert keeper_settings.load(cfg).hours_per_day == 2
-    cfg.path.write_text(base + '\n[keeper]\nhours_per_dya = 2\n', encoding="utf-8")
-    with pytest.raises(config_mod.ConfigError):
-        keeper_settings.load(cfg)
 
 
 def test_ledger_saves_through_a_busy_file(tmp_path, monkeypatch):

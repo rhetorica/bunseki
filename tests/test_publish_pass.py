@@ -1,5 +1,5 @@
 """The pass before publishing: arguments the viewer would read its own way, windows opened through menu functions,
-the stock viewer's other accounts, the hearing model, a session's config, uploads read from checked copies, and
+the stock viewer's other accounts, a session's config, uploads read from checked copies, and
 installing and updating the viewer in place."""
 
 from __future__ import annotations
@@ -151,24 +151,6 @@ def test_stock_viewer_leaves_other_accounts_alone(home):
         w.close()
 
 
-# ---------- the hearing model, in a session ----------
-
-@pytest.mark.parametrize("model", ["C:/models/mine", "Someone/whisper-x", "large-v3", "turbo", "../x"])
-def test_hear_model_in_a_session_is_a_known_small_one(home, capsys, monkeypatch, model):
-    cfg = write_config(home)
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
-    for cmd in ("on", "run"):
-        code, _, err = run(cfg.path, capsys, "hear", cmd, "--model", model)
-        assert code == 1 and "refused in the agent's sessions" in err
-
-
-def test_hear_model_in_a_session_known_names_pass_the_gate(home, capsys, monkeypatch):
-    cfg = write_config(home)
-    monkeypatch.setenv("IBASHO_SESSION", "s1")
-    code, _, err = run(cfg.path, capsys, "hear", "on", "--model", "base.en")
-    assert "refused in the agent's sessions" not in err and "hearing is off" in err
-
-
 # ---------- a session keeps its config ----------
 
 def test_a_session_keeps_the_config_it_started_with(home, capsys, monkeypatch, tmp_path):
@@ -178,25 +160,25 @@ def test_a_session_keeps_the_config_it_started_with(home, capsys, monkeypatch, t
     other = write_config(other_home)
     monkeypatch.setenv("IBASHO_SESSION", "s-keep")
     monkeypatch.setenv("IBASHO_CONFIG", str(cfg.path))
-    assert main(["tool", "list"]) == 0
+    assert main(["status"]) == 0
     monkeypatch.setenv("IBASHO_CONFIG", str(other.path))      # changed inside the session
     capsys.readouterr()
-    assert main(["tool", "list"]) == 1 and "this session runs with the config" in capsys.readouterr().err
+    assert main(["status"]) == 1 and "this session runs with the config" in capsys.readouterr().err
     monkeypatch.delenv("IBASHO_CONFIG")
     monkeypatch.setenv("IBASHO_HOME", str(other_home))        # the same through IBASHO_HOME
-    assert main(["tool", "list"]) == 1
+    assert main(["status"]) == 1
     monkeypatch.setenv("IBASHO_CONFIG", str(cfg.path))
-    assert main(["tool", "list"]) == 0
+    assert main(["status"]) == 0
     monkeypatch.setenv("IBASHO_SESSION", "s-other")             # another session binds on its first use
     monkeypatch.setenv("IBASHO_CONFIG", str(other.path))
-    assert main(["tool", "list"]) == 0
+    assert main(["status"]) == 0
 
 
-def test_the_keeper_binds_its_sessions(home, tmp_path):
+def test_a_harness_can_bind_its_sessions(home, tmp_path):
     cfg = write_config(home)
-    config_mod.bind_session("keeper-sid", cfg.path)
-    assert config_mod.session_config_problem("keeper-sid", cfg.path) is None
-    assert config_mod.session_config_problem("keeper-sid", tmp_path / "x" / "config.toml")
+    config_mod.bind_session("harness-sid", cfg.path)
+    assert config_mod.session_config_problem("harness-sid", cfg.path) is None
+    assert config_mod.session_config_problem("harness-sid", tmp_path / "x" / "config.toml")
 
 
 # ---------- uploads read from checked copies ----------
@@ -275,7 +257,7 @@ def test_the_daemon_hands_the_viewer_copies(home):
     try:
         w.viewer.handlers[("IbashoAgent", "upload")] = lambda d: {"cost": 0, "charged": False, "item_id": "x"}
         w.connect()
-        life = home / "life"
+        life = home / "files"
         life.mkdir(exist_ok=True)
         (life / "sign.png").write_bytes(b"png")
         w.api.cmd("IbashoAgent", "upload", {"path": str(life / "sign.png")})

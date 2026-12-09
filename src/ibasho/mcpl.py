@@ -52,7 +52,6 @@ CAPABILITY_PATHS = (
 
 TAGS = {
     "ibasho:local": "Local chat: said aloud near the avatar.",
-    "ibasho:heard": "Speech the avatar heard in the world (voice or media), turned into text by Ibasho's hearing.",
     "ibasho:avatar": "From an avatar: a person, or another agent; Second Life doesn't say which.",
     "ibasho:object": "From a scripted object (also chat:from-bot).",
     "ibasho:talking": "The avatar has spoken there lately: in local chat within 90 s, or in that group within "
@@ -74,7 +73,6 @@ TAGS = {
     "ibasho:connection": "The viewer lost its connection, is closing, or couldn't log in.",
     "ibasho:notice": "Any other notice from the grid or the place (a region restarting, a group notice...).",
     "ibasho:unread": "How many IMs were unread when events began to come.",
-    "ibasho:keeper": "A note from the person or the keeper running this install, not from the world.",
 }
 CORE_TAGS = ["chat:addressed", "chat:mention", "chat:dm", "chat:private", "chat:ambient", "chat:group",
              "chat:from-bot", "chat:system"]
@@ -97,8 +95,7 @@ MANIFEST = {
     "pushEvents": True,
     "contextHooks": {"beforeInference": {"inject": {"beforeUser": True}}},
     "featureSets": {
-        CHAT: {"description": "Local chat near the avatar, and with hearing on, speech it hears: what `ibasho "
-                              "watch` wakes for (in a crowd, only lines that name it, greet the room, or come "
+        CHAT: {"description": "Local chat near the avatar: what `ibasho watch` wakes for (in a crowd, only lines that name it, greet the room, or come "
                               "while it's talking; an object that keeps talking, as a digest).",
                "uses": ["pushEvents"], "tagOntology": ONTOLOGY},
         MESSAGES: {"description": "IMs: from people and objects at once; a group's as a digest every couple of "
@@ -115,7 +112,7 @@ MANIFEST = {
 
 OFFER_NOTIFY = re.compile(r"^(ObjectGiveItem|OwnObjectGiveItem|UserGiveItem|OfferFriendship|OfferCallingCard"
                           r"|TeleportOffered|TeleportRequest|JoinGroup)")
-OWN_VOICE = {"refused", "daemon", "startup", "keeper"}   # Ibasho's own lines, not the world's
+OWN_VOICE = {"refused", "daemon", "startup"}   # Ibasho's own lines, not the world's
 
 
 def classify(w: Wake) -> tuple[str, list[str]]:
@@ -146,9 +143,6 @@ def classify(w: Wake) -> tuple[str, list[str]]:
         if w.talking:
             tags.append("ibasho:talking")
         return CHAT, tags
-    if k.startswith("heard"):
-        addressed_or_ambient()
-        return CHAT, tags + ["ibasho:heard"]
     if k == "im":
         tags += ["ibasho:im", "ibasho:avatar"]
         st = d.get("session_type")
@@ -192,8 +186,6 @@ def classify(w: Wake) -> tuple[str, list[str]]:
         return NOTICES, ["chat:system", "ibasho:teleport"]
     if k in ("daemon", "startup"):
         return NOTICES, ["chat:system", "ibasho:connection"]
-    if k == "keeper":
-        return NOTICES, ["ibasho:keeper"]
     return NOTICES, ["chat:system", "ibasho:" + re.sub(r"[^a-z0-9-]+", "-", k.lower()).strip("-")]
 
 

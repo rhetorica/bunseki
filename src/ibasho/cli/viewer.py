@@ -244,8 +244,7 @@ def update(ctx: Ctx, a):
         raise Fail(f"{folder} isn't an Ibasho viewer folder (no build_data.json for the Ibasho channel); updates "
                    "replace only Ibasho viewers")
     if busy := running_from(folder):
-        raise Fail(f"the viewer is running ({', '.join(busy)}): `ibasho down` first (and `ibasho keeper stop` if the "
-                   "keeper runs it)")
+        raise Fail(f"the viewer is running ({', '.join(busy)}): `ibasho down` first")
     new_folder, data = unpack(Path(a.zip), folder)
     new_exe = folder / data["Executable"]
     renamed = new_exe.name.lower() != exe.name.lower()

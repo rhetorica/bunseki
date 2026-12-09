@@ -117,7 +117,7 @@ def viewer_process(exe: Path, args: list[str]) -> tuple[list[str] | str, Path, d
     if "LP_NUM_THREADS" not in os.environ:
         env["LP_NUM_THREADS"] = str(cpus_available())
     if "PULSE_LATENCY_MSEC" not in os.environ:
-        # Voice chat asks the sound server for ~10 ms buffers, which on a null sink with hearing recording it cost
+        # Voice chat asks the sound server for ~10 ms buffers, which on a null sink cost
         # 0.5 of a core; at 100 ms the sound server, the viewer's sound and its capture take 0.05
         env["PULSE_LATENCY_MSEC"] = "100"
     if "MALLOC_MMAP_THRESHOLD_" not in os.environ:

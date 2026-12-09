@@ -26,9 +26,7 @@ RUN mkdir /opt/ibasho-viewer \
 
 COPY pyproject.toml README.md LICENSE /tmp/ibasho/
 COPY src /tmp/ibasho/src
-COPY life-template /tmp/ibasho/life-template
-# hearing's packages (faster-whisper) are 0.4 GB: --build-arg EXTRAS=mcp leaves them out
-ARG EXTRAS=mcp,hearing
+ARG EXTRAS=mcp
 RUN python3 -m venv /opt/ibasho \
  && /opt/ibasho/bin/pip install --no-cache-dir "/tmp/ibasho[$EXTRAS]" \
  && rm -rf /tmp/ibasho

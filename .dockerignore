@@ -4,7 +4,6 @@
 !README.md
 !LICENSE
 !src
-!life-template
 !docker
 docker/compose.yaml
 **/__pycache__

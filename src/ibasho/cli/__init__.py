@@ -10,16 +10,13 @@ import traceback
 from .. import __version__
 from .. import config as config_mod
 from ..api import ApiError, Down
-from . import act, ears, find, hear, lifecycle, low, make, money, see, viewer
+from . import act, find, hear, lifecycle, low, make, money, see, viewer
 from .common import Ctx, Fail, in_session, stdout_utf8
-from .. import mcp_server, recall
-from ..keeper import cli as keeper
-from ..tools import cli as tools
+from .. import mcp_server
 
 GROUPS = [
-    ("lifecycle", lifecycle), ("viewer", viewer), ("seeing", see), ("hearing", hear), ("ears", ears), ("acting", act), ("finding", find),
-    ("making", make), ("money", money), ("keeper", keeper), ("memory", recall), ("tools", tools),
-    ("low level", low), ("mcp", mcp_server),
+    ("lifecycle", lifecycle), ("viewer", viewer), ("seeing", see), ("hearing", hear), ("acting", act), ("finding", find),
+    ("making", make), ("money", money), ("low level", low), ("mcp", mcp_server),
 ]
 
 
@@ -34,27 +31,17 @@ def parser() -> argparse.ArgumentParser:
     return ap
 
 
-PERSON_COMMANDS = {"init", "login", "uninstall", "keeper", "viewer"}
+PERSON_COMMANDS = {"init", "login", "uninstall", "viewer"}
 
 
 def persons_command(args) -> str | None:
     """The person's commands, which `ibasho` refuses inside the agent's sessions (IBASHO_SESSION set), whatever the
-    harness allows: setting the install up, the keeper, and anything that widens what the agent can do."""
+    harness allows: setting the install up, and anything that widens what the agent can do."""
     cmd = args.command
     if cmd in PERSON_COMMANDS:
         return f"ibasho {cmd}"
     if cmd == "selfcheck" and args.reset:
         return "ibasho selfcheck --reset"
-    if cmd == "tool" and args.name in tools.PERSON_ONLY:
-        return f"ibasho tool {args.name}"
-    if cmd == "hear" and args.hear_command == "setup":
-        return "ibasho hear setup"
-    if cmd == "hear" and args.hear_command == "run" and (args.pid or args.file):
-        return "ibasho hear run --pid/--file"
-    if cmd == "hear" and args.hear_command in ("on", "run") and args.model and args.model not in ears.SESSION_MODELS:
-        # a path or another repository's model is code and data the person hasn't chosen, and the large models
-        # take gigabytes and the CPU: the person sets those in hearing.model
-        return f"ibasho hear {args.hear_command} --model {args.model}"
     if args.config and config_mod.config_path(args.config) != config_mod.config_path(None):
         return "--config"   # another install's config, with other caps; the session's own is fine
     return None

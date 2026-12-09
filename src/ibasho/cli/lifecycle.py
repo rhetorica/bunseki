@@ -6,7 +6,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import sys
 import time
 import urllib.parse
@@ -118,9 +117,7 @@ def uninstall(ctx: Ctx, a):
     viewer_dirs = [appdata / "Ibasho", local / "Ibasho"]
     home = cfg.home if cfg else config_mod.home()
     print("Removing Ibasho from this machine:")
-    print("  1. `ibasho keeper stop` and `ibasho down` (nothing may be running). If you set tools up, "
-          "`ibasho tool setup --remove`: it removes their app container, which Windows keeps in the registry and "
-          "under %LOCALAPPDATA%\\Packages.")
+    print("  1. `ibasho down` (nothing may be running).")
     if cfg and cfg.viewer_path:
         folder = Path(cfg.viewer_path).parent
         kept = folder.with_name(folder.name + ".previous")
@@ -131,16 +128,12 @@ def uninstall(ctx: Ctx, a):
     print("  3. The viewer's settings, logs, saved login and cache: " + " and ".join(str(d) for d in viewer_dirs)
           + " (`ibasho uninstall --viewer-data` deletes them).")
     if cfg and cfg.data_dir_setting:
-        print(f"  4. The data folder (event log, pictures, keeper logs): {cfg.data_dir}")
-    agent_folder = cfg.agent_dir if cfg else Path(home) / "life"
-    print(f"  {5 if cfg and cfg.data_dir_setting else 4}. This install's home, {home}: config.toml, data, "
-          "claude/ (the keeper's Claude Code folder for the agent) and tools-runtime/ (the tools' Python); and the "
-          f"agent's folder, {agent_folder}: its tools and whatever else it keeps there (with the keeper, its memory), so "
-          "keep a copy if it's wanted.")
-    print("  Then `pip uninstall ibasho`. Apart from the tools' app container, Ibasho writes nothing to the registry, "
-          "and it adds no shortcuts or services.")
-    print("  With keeper.claude_config = \"shared\", the agent's Claude Code transcripts are in your own Claude Code "
-          "folder, under projects/ named after the agent's folder's path.")
+        print(f"  4. The data folder (event log, pictures): {cfg.data_dir}")
+    agent_folder = cfg.agent_dir if cfg else Path(home) / "files"
+    print(f"  {5 if cfg and cfg.data_dir_setting else 4}. This install's home, {home}: config.toml and data; and "
+          f"the agent's folder, {agent_folder}, with whatever it keeps there, so keep a copy if it's wanted.")
+    print("  Then `pip uninstall ibasho`. Ibasho writes nothing to the registry, and it adds no shortcuts or "
+          "services.")
     if not a.viewer_data:
         return
     if cfg and (viewer_pid(cfg) or (cfg.token_file.exists() and ctx.api.is_up())):
@@ -271,12 +264,6 @@ def server_args(cfg, web: bool | None = None) -> list[str]:
     w, h = s.window_size()
     args = ["--set", "FullScreen", "0", "--set", "WindowWidth", str(w), "--set", "WindowHeight", str(h),
             "--set", "EnableVoiceChat", "1" if s.voice else "0"]
-    if s.voice and sys.platform != "win32":
-        # voice chat on a sink of its own, never the one hearing's viewer ear records (docs/hearing.md)
-        from ..hearing.capture import voice_device_for_viewer
-        parec = shutil.which("parec")
-        if dev := voice_device_for_viewer(Path(parec) if parec else None):
-            args += ["--set", "VoiceOutputAudioDevice", dev]
     if cfg.ibasho_viewer:
         web = s.web if web is None else web
         args += ["--set", "IbashoNoWebPlugin", "0" if web else "1", "--set", "IbashoMaxFPS", f"{s.max_fps:g}"]
@@ -478,9 +465,6 @@ def up(ctx: Ctx, a):
         print(line)
     if cfg.linden_grid and "flagged" not in flag_check(cfg):
         print("the scripted-agent flag hasn't been checked in-world yet: `ibasho selfcheck` somewhere you can build")
-    from . import ears
-    if line := ears.start_if_enabled(ctx):
-        print(line)
 
 
 def stranded(ctx: Ctx, st: dict) -> str | None:
@@ -503,9 +487,6 @@ def stranded(ctx: Ctx, st: dict) -> str | None:
 def down(ctx: Ctx, a):
     cfg = ctx.cfg
     st = ctx.api.is_up() if cfg.token_file.exists() else None
-    from . import ears
-    if ears.stop(ctx):
-        print("hearing off")
     if st or viewer_pid(cfg):
         quit_viewer(ctx)
         print("viewer closed")

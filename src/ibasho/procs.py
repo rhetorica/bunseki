@@ -128,9 +128,9 @@ def alive(pid: int | None) -> bool:
 
 
 def env_with(**kw) -> dict:
-    """The environment for one of Ibasho's own background processes (daemon, hearing, viewer, keeper). Started from
+    """The environment for one of Ibasho's own background processes (daemon, viewer). Started from
     an agent's session or not, they aren't part of it: no IBASHO_SESSION, so `ibasho` doesn't hold them to the
-    agent's limits (hearing's process listens to the viewer with `hear run --pid`, which a session can't ask for)."""
+    agent's limits."""
     env = dict(os.environ)
     env.pop("IBASHO_SESSION", None)
     env.update({k: str(v) for k, v in kw.items()})

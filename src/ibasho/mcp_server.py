@@ -2,8 +2,8 @@
 
 Each tool runs the same command code the CLI does (mostly by parsing an `ibasho` command line), so it goes through
 the daemon's HTTP API like the CLI, and every cap and refusal in the daemon and the viewer applies unchanged.
-The person's own commands (login, init, keeper, viewer, tool setup and install, uninstall, selfcheck --reset, hear
-setup, choosing a config) aren't here.
+The person's own commands (login, init, viewer, uninstall, selfcheck --reset,
+choosing a config) aren't here.
 
 The `mcp` package is an optional extra (`pip install ibasho[mcp]`): it's imported only when the server starts.
 No `from __future__ import annotations` here: the SDK reads the tools' annotations, which name its own types.
@@ -414,7 +414,7 @@ def build(config: str | None = None, bridge=None):
         """Start or join a voice call (needs voice chat on in the viewer): `who` is one person, a group, or an open
         conversation (as for im), or several people for a conference call. It rings them; an event says when it
         connects or ends. Without `who`: the call I'm in and calls ringing for me. My microphone stays off in
-        calls: I hear the others (as `heard` events, when hearing captures voice) and they don't hear me."""
+        calls: they don't hear me."""
         return await call(context, argv("call", *([who] if isinstance(who, str) else who or [])))
 
     @tool()

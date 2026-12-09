@@ -21,7 +21,7 @@ class Fail(Exception):
 
 
 def in_session() -> bool:
-    """Running inside one of the agent's sessions: its keeper (or harness) sets IBASHO_SESSION."""
+    """Running inside one of the agent's sessions: its harness sets IBASHO_SESSION."""
     return bool(os.environ.get("IBASHO_SESSION"))
 
 
@@ -51,7 +51,7 @@ class Ctx:
     def agent_path(self, path: str | Path, what: str = "file") -> Path:
         """A path the agent gave for ibasho to read. In the agent's sessions only its folder and the pictures
         folder: a session kept to those can't read other files itself, and ibasho mustn't do it for it. Relative
-        paths are from where the command runs (the agent's folder, in a keeper session)."""
+        paths are from where the command runs."""
         if re.match(r"^[A-Za-z]:[^\\/]", str(path)):   # C:\a\b unquoted in a POSIX shell arrives as C:ab
             raise Fail(f"{what} {path}: no such file (did a shell eat the backslashes? write the path with /, or "
                        "quote it)")

@@ -449,7 +449,7 @@ def call(ctx: Ctx, a):
     except ApiError as e:
         if "voice chat is off" in str(e):
             raise Fail("voice chat is off in the viewer, so there are no calls; the person running Ibasho turns "
-                       "it on (docs/hearing.md, Voice chat)") from None
+                       "it on (server.voice in the config)") from None
         raise
     sid = r.get("session_id")
     # a call that can't start fails within a moment; one that rings goes on until they answer
@@ -476,14 +476,14 @@ def mic_note(ctx: Ctx) -> str:
     if mic:
         return ("The viewer's microphone is open (its push-to-talk is off, or Speak is on): people in the call hear "
                 "this machine's microphone")
-    return "My microphone is off: they won't hear me; what they say comes through hearing, if it captures voice"
+    return "My microphone is off: they won't hear me"
 
 
 def calls(ctx: Ctx):
     r = ctx.api.op("IbashoIM", "calls")
     if not r.get("voice"):
         print("voice chat is off in the viewer: no calls come in, and none can be started (the person running "
-              "Ibasho turns it on: docs/hearing.md, Voice chat)")
+              "Ibasho turns it on: server.voice in the config)")
         return
     cur = r.get("current")
     print(fmt_call(cur) if cur else "not in a call (nearby voice)")
