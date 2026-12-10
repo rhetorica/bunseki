@@ -338,3 +338,19 @@ def test_cli_check_and_gen(tmp_path, capsys, monkeypatch):
                  encoding="utf-8")
     assert main(["lsltest", "check", str(p)]) == 1
     assert "llHTTPRequest" in capsys.readouterr().err
+
+
+def test_a_vm_the_bench_cant_use_is_unavailable():
+    cf = expr_file(*[(f"{i}", f"expect = {{ integer = {i} }}") for i in range(3)])
+    cf.vms = ("mono", "luau")
+    for c in cf.cases():
+        c.vms = ("mono", "luau")
+
+    class NoLuau(FakeBench):
+        def run(self, script, timeout):
+            if script.vm == "luau" and script.cases[0].code != "0":
+                raise RuntimeError("can't find it in the listing")
+            return super().run(script, timeout)
+    res = runner.Runner(NoLuau({f"{i}": Value("integer", i) for i in range(3)}), batch={"luau": 1}).file(cf)
+    assert [(r.vm, r.verdict) for r in res] == [("mono", "pass")] * 3 + [("luau", "pass")] + [("luau", "unavailable")] * 2
+    assert "listing" in res[-1].detail

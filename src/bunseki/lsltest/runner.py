@@ -35,6 +35,14 @@ class Outcome:
     actions: list[str] = field(default_factory=list)  # what the runner did when asked (W| lines)
 
 
+class VmStopped(Exception):
+    """The bench failed on a VM partway; `partial` holds what was judged before."""
+
+    def __init__(self, cause: Exception, partial: list):
+        super().__init__(str(cause))
+        self.partial = partial
+
+
 class Bench(Protocol):
     def run(self, script: generate.Script, timeout: float) -> Outcome: ...
     def compile(self, script: generate.Script) -> Outcome: ...
@@ -48,7 +56,7 @@ class Result:
     case: str
     vm: str | None
     kind: str
-    verdict: str          # pass, fail, error, compile-error, timeout, recorded, untestable
+    verdict: str          # pass, fail, error, compile-error, timeout, recorded, untestable, unavailable
     code: str = ""
     expect: object = None
     actual: object = None
@@ -106,7 +114,7 @@ def context(body: str | None) -> dict | None:
             return base64.b64decode(s).decode("utf-8")
         except ValueError:
             return s
-    out = {"simulator_version": text(f[0]), "sim_channel": text(f[1]), "region": text(f[2]),
+    out = {"sim_version": text(f[0]), "sim_channel": text(f[1]), "region": text(f[2]),
            "timestamp": text(f[3])}
     try:
         out["memory_limit"] = int(f[4])
@@ -140,12 +148,22 @@ class Runner:
                 out.append(Result(self.run, cf.page, claim.id, "", None, "", "untestable", detail=claim.untestable))
         for vm in vms:
             mine = [c for c in cf.cases() if vm in c.vms]
-            out += self.exprs(cf, vm, [c for c in mine if c.kind == "expr"])
-            for c in mine:
-                if c.kind == "script":
-                    out.append(self.script(cf, vm, c))
-                elif c.kind == "compile":
-                    out.append(self.compile(vm, c))
+            got: list[Result] = []
+            try:
+                got += self.exprs(cf, vm, [c for c in mine if c.kind == "expr"])
+                for c in mine:
+                    if c.kind == "script":
+                        got.append(self.script(cf, vm, c))
+                    elif c.kind == "compile":
+                        got.append(self.compile(vm, c))
+            except Exception as e:   # the bench couldn't save on this VM (one the region doesn't run, say)
+                if isinstance(e, VmStopped):
+                    got += e.partial
+                self.log(f"{vm}: stopped: {e}")
+                judged = {(r.claim, r.case) for r in got}
+                got += [self._result(c, vm, "unavailable", detail=f"couldn't run on {vm}: {e}")
+                        for c in mine if (c.claim, c.id) not in judged]
+            out += got
         return out
 
     def _result(self, c: Case, vm: str, verdict: str, **kw) -> Result:
@@ -161,7 +179,10 @@ class Runner:
             script = generate.expr_script(self._name(), vm, batch, cf.globals, self.pace)
             timeout = max(DEFAULT_TIMEOUT, sum(c.timeout or PER_CASE for c in batch))
             self.log(f"{vm}: {len(batch)} case(s) in script {script.run}")
-            o = self.bench.run(script, timeout)
+            try:
+                o = self.bench.run(script, timeout)
+            except Exception as e:
+                raise VmStopped(e, [done[i] for i in sorted(done)]) from e
             if not o.compiled:
                 if len(batch) > 1:   # find the case that won't compile: halves, until one is alone
                     half = len(batch) // 2

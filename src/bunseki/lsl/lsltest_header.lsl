@@ -100,7 +100,7 @@ string t_l(list l)
 t_ctx()
 {
     t_say("CTX", llDumpList2String([
-        llStringToBase64(llGetEnv("simulator_version")),
+        llStringToBase64(llGetEnv("sim_version")),
         llStringToBase64(llGetEnv("sim_channel")),
         llStringToBase64(llGetRegionName()),
         llStringToBase64(llGetTimestamp()),
