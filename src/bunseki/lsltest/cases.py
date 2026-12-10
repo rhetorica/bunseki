@@ -43,7 +43,7 @@ from .values import TYPES, BadValue, Value, from_expect
 
 VMS = ("lsl2", "mono", "luau")
 ACTIONS = ("touch", "sit", "stand")
-ID = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
+ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 
 class CaseError(ValueError):
@@ -128,7 +128,7 @@ def parse(data: dict, path: Path = Path("<cases>")) -> CaseFile:
             fail(f"claim {i} isn't a table")
         cid = cl.get("id", f"claim{i}")
         if not isinstance(cid, str) or not ID.match(cid) or cid in seen:
-            fail(f"claim {i}: `id` must be unique, 1-40 letters, digits, '_', '-' or '.': {cid!r}")
+            fail(f"claim {i}: `id` must be unique, 1-64 letters, digits, '_', '-' or '.': {cid!r}")
         seen.add(cid)
         cw = f"claim {cid!r}"
         _only(cl, {"id", "text", "untestable", "case", "page"}, fail, cw)
@@ -160,7 +160,7 @@ def _case(c, cf: CaseFile, claim: str, j: int, fail) -> Case:
     cid = c.get("id", f"c{j}")
     w = f"case {claim}/{cid}"
     if not isinstance(cid, str) or not ID.match(cid):
-        fail(f"{w}: `id` is 1-40 letters, digits, '_', '-' or '.'")
+        fail(f"{w}: `id` is 1-64 letters, digits, '_', '-' or '.'")
     kinds = [k for k in ("expr", "script", "compile") if k in c]
     if len(kinds) != 1:
         fail(f"{w}: give one of `expr`, `script` or `compile`")
