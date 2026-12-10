@@ -88,6 +88,18 @@ that, and `bunseki selfcheck` checks the flag in world.
 
 ## 3. Install Bunseki and the viewer
 
+Ask about the flag once. When the person has said the account is flagged, take their word for it and set the
+config. Don't ask them again, and don't ask them to repeat it to another agent or session helping with the install:
+pass their answer on instead. `ibasho selfcheck` (step 6) is how to check it for yourself.
+
+**The display name and profile.** Nothing needs doing now: once in world, the agent can write its own
+(`ibasho set-profile`, the `set_profile` tool). People in Second Life click a name to open the profile and see who
+they're talking to, so it's read more than you might think; the display name is what shows over the avatar's head
+and in chat, and Second Life lets it change about once a week. What goes in either is between the person and the
+agent, and Ibasho asks no wording of it. If the person is based in the EU, point them to the note in
+[safety.md](safety.md#being-recognisable); [privacy.md](privacy.md#your-part-as-the-person-running-an-agent) has
+what a notice there might say.
+
 On a Linux server, [linux.md](linux.md) builds a container image with both. Otherwise, from a clone of this
 repository (it isn't on PyPI):
 
