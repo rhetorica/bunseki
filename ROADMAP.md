@@ -29,16 +29,27 @@ needs.
 
 ## Phase 2: an LSL test harness
 
-- [ ] A probe object: one script in world that takes calls from Bunseki and answers them, in the shape of
-  automaton's interlocutor (a request on a channel, an id, a JSON answer). Its dispatch table generated from
-  `sources/keywords_lsl_default.xml` in SLdocs, the freshest list of functions, constants and their signatures.
-- [ ] A runner: test cases as files (a function, arguments, the documented result), run through the probe, results
-  recorded with the region, its simulator version and the date.
+Each test runs as a small generated script on a prim of the avatar's own, saved through the script editor link and
+reporting by `llOwnerSay` in a typed, exact encoding: the compiler is part of the test, and every case runs on all
+three VMs (LSO, Mono, LSL on Luau). A resident probe comes after, once that has been through a few rounds of tests.
+
+- [x] Case files: one TOML file per SLdocs page (`lsl/tests/` there), each claim quoted from the page with its
+  cases: an expression and its documented value, a whole script for events, or a compile check.
+- [x] A generator and a lint: case files to scripts (`src/bunseki/lsltest/`, `lsl/lsltest_header.lsl`), refusing
+  functions that reach other people or the outside.
+- [x] A runner: `bunseki lsltest run`, on a bench prim, results as JSON lines with the region, its simulator version
+  and the date. A batch that won't compile is split to find the case; one that stops on a runtime error starts again
+  after it.
+- [ ] A first run in world, and the encoding checked on each VM.
+- [ ] Sweeps generated from SLdocs' metadata and `sources/keywords_lsl_default.xml`: every constant's value, every
+  function's signature compiling, forced delays.
 - [ ] Cases drawn from the SLdocs pages (`lsl/html/`), starting with functions whose pages are thin, disputed or
   newer than the 2025 wiki snapshot.
-- [ ] Events and side effects the probe can't return as a value (`touch`, `collision`, `changed`, rezzing,
-  permissions), tested by a second script and observed through the viewer.
+- [ ] Events and side effects (`touch`, `collision`, `changed`, rezzing, permissions) as script cases, with the
+  runner touching, sitting or rezzing when the script asks; effects only a viewer sees, through the viewer.
 - [ ] A report per page: confirmed, contradicted, or untestable here, fed back into SLdocs.
+- [ ] A resident probe in the shape of automaton's interlocutor, for many arguments to pure functions: requests on
+  a negative channel, answers by `llOwnerSay`, generated per run with only the functions it calls.
 
 ## Phase 3: RLV and RLVa
 

@@ -10,13 +10,13 @@ import traceback
 from .. import __version__
 from .. import config as config_mod
 from ..api import ApiError, Down
-from . import act, find, hear, lifecycle, low, make, money, see, viewer
+from . import act, find, hear, lifecycle, low, lsltest, make, money, see, viewer
 from .common import Ctx, Fail, in_session, stdout_utf8
 from .. import mcp_server
 
 GROUPS = [
     ("lifecycle", lifecycle), ("viewer", viewer), ("seeing", see), ("hearing", hear), ("acting", act), ("finding", find),
-    ("making", make), ("money", money), ("low level", low), ("mcp", mcp_server),
+    ("making", make), ("testing", lsltest), ("money", money), ("low level", low), ("mcp", mcp_server),
 ]
 
 

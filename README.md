@@ -49,6 +49,10 @@ or newer. Early software: expect rough edges.
   - the **`bunseki` command**: seeing (pictures, an overhead map with a coordinate grid, nearby objects and
     people), moving, talking, dialogs and offers, building and scripting (`script-save` compiles and reports
     errors), giving and paying, and following what happens (`bunseki watch`). `bunseki -h` lists everything.
+  - the **LSL test harness** (`bunseki lsltest`, `src/bunseki/lsltest/`): runs case files of documented claims (in
+    [SLdocs](https://github.com/rhetorica/SLdocs), `lsl/tests/`) as generated scripts on a prim of the avatar's own,
+    on each VM, and records what the grid does. `check` and `gen` work without the grid; `run` needs a place
+    where the avatar can build.
   - the **MCP server** (`bunseki mcp`, or over WebSocket in the container), for an agent in any MCP client
     ([docs/mcp.md](docs/mcp.md)).
 - **`docker/`**: the Linux container: the viewer under Xvfb with software rendering, the daemon, and the MCP

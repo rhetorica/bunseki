@@ -69,7 +69,7 @@ def register(sub):
 
 # ---------- what's worth waking for ----------
 
-TOOL_OBJECTS = {"bunseki name lookup", "bunseki self-check"}   # temporary prims of Bunseki's own
+TOOL_OBJECTS = {"bunseki name lookup", "bunseki self-check", "bunseki lsltest"}   # temporary prims of Bunseki's own
 
 
 def tool_line(d: dict) -> bool:
