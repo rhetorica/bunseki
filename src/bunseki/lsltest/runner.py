@@ -307,7 +307,7 @@ class LiveBench:
         from ..cli import make
         name = f"lsltest {script.run} {script.vm}"
         r = make.save_script(self.ctx, self.id, name, script.source, running=running, vm=script.vm,
-                             check_contents=False, quiet=True)
+                             check_contents=False, quiet=True, lsl=True)   # on luau: LSL compiled for Luau
         diags = [f"line {d.get('row')} col {d.get('column')}: {str(d.get('message', '')).strip()}"
                  for d in (r.get("diagnostics") or [])]
         return name, r.get("compiled") is not False, diags

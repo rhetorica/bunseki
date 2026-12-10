@@ -77,6 +77,8 @@ def register(sub):
     p.add_argument("--stopped", action="store_true", help="save without running it")
     p.add_argument("--no-check", action="store_true", help="skip asking the region for a same-named item")
     p.add_argument("--vm", default="mono", choices=["mono", "luau", "lsl2"])
+    p.add_argument("--lsl", action="store_true", help="with --vm luau: the file is LSL, compiled for the Luau VM "
+                                                      "(otherwise a luau script is SLua)")
     p.set_defaults(fn=script_save)
     p = sub.add_parser("script-get", help="print a script's text")
     p.add_argument("id")
@@ -335,7 +337,7 @@ def obj(ctx: Ctx, a):
 
 
 def save_script(ctx: Ctx, object_id: str, name: str, src: str, running: bool = True, vm: str = "mono",
-                check_contents: bool = True, quiet: bool = False) -> dict:
+                check_contents: bool = True, quiet: bool = False, lsl: bool = False) -> dict:
     """Write src into script NAME in the object, creating it if missing; returns the compile result.
 
     The editor's listing of an object goes stale (more so on the Second Life grid than on OpenSim), and creating a
@@ -359,7 +361,11 @@ def save_script(ctx: Ctx, object_id: str, name: str, src: str, running: bool = T
         if not hit:
             r = {}
             try:
-                r = api.rpc("object.item.create", {"prim_id": object_id, "type": "script", "name": name, "vm": vm})
+                # The item's kind decides the language: one made with vm "luau" is a SLua script, and the viewer
+                # compiles what's saved into it as Luau. LSL for the Luau VM ("lsl-luau") is an LSL item saved with
+                # vm "luau": with `lsl`, a new item for vm luau is made as an LSL one.
+                kind = "mono" if vm == "luau" and lsl else vm
+                r = api.rpc("object.item.create", {"prim_id": object_id, "type": "script", "name": name, "vm": kind})
             except ApiError as e:
                 if not any(s in str(e) for s in ("Timed out", "not found in updated inventory")):
                     raise
@@ -428,7 +434,8 @@ def script_save(ctx: Ctx, a):
             raise Fail(f"no such file: {path} (script-save ID NAME FILE: the object, the script's name in it, "
                        "then the file)")
     src = path.read_text(encoding="utf-8")
-    save_script(ctx, rid(ctx, a.id), name, src, running=not a.stopped, vm=a.vm, check_contents=not a.no_check)
+    save_script(ctx, rid(ctx, a.id), name, src, running=not a.stopped, vm=a.vm, check_contents=not a.no_check,
+                lsl=a.lsl)
 
 
 def script_get(ctx: Ctx, a):
