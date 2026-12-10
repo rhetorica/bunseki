@@ -14,6 +14,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Callable, Protocol
 
+from ..api import ApiError
 from . import generate
 from .cases import ACTIONS, Case, CaseFile
 from .values import BadValue, decode, same
@@ -322,6 +323,13 @@ def summary(results: list[Result]) -> dict[str, int]:
 
 # ---------- on the grid ----------
 
+SAVE_UNANSWERED = ("no answer from the viewer to the save; it can't send a reply to a failed compile whose messages "
+                   "aren't valid UTF-8, so this is taken as a compile error")
+
+
+def unanswered_save(e: Exception) -> bool:
+    return "didn't answer object.content.save" in str(e)
+
 class LiveBench:
     """A prim of the avatar's own, through Bunseki's API: scripts saved with the script editor link (make.save_script),
     their owner-say lines read from the event log, runtime errors from the script editor's events and the debug
@@ -334,8 +342,16 @@ class LiveBench:
     def _save(self, script: generate.Script, running: bool):
         from ..cli import make
         name = f"lsltest {script.run} {script.vm}"
-        r = make.save_script(self.ctx, self.id, name, script.source, running=running, vm=script.vm,
-                             check_contents=False, quiet=True, lsl=True)   # on luau: LSL compiled for Luau
+        try:
+            r = make.save_script(self.ctx, self.id, name, script.source, running=running, vm=script.vm,
+                                 check_contents=False, quiet=True, lsl=True)   # on luau: LSL compiled for Luau
+        except ApiError as e:
+            if not unanswered_save(e):
+                raise
+            # The viewer couldn't send its reply: where a compile fails it can carry bytes that aren't UTF-8 (a
+            # viewer bug), and the save then times out. Taking that as "didn't compile" lets a batch be split down
+            # to the culprit instead of losing the VM.
+            return name, False, [SAVE_UNANSWERED]
         diags = [f"line {d.get('row')} col {d.get('column')}: {str(d.get('message', '')).strip()}"
                  for d in (r.get("diagnostics") or [])]
         return name, r.get("compiled") is not False, diags

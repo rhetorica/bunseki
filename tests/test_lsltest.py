@@ -395,3 +395,25 @@ def test_a_vm_the_bench_cant_use_is_unavailable():
     tried = len(r.bench.scripts) if hasattr(r.bench, "scripts") else 0
     again = r.file(cf)   # a second file skips the VM without trying it
     assert [v.verdict for v in again if v.vm == "luau"] == ["unavailable"] * 3 and len(r.bench.scripts) == tried + 1
+
+
+def test_live_bench_takes_an_unanswered_save_as_a_compile_error(monkeypatch):
+    from bunseki.api import ApiError
+    from bunseki.cli import make
+
+    def save(*a, **k):
+        raise ApiError("the viewer's script editor didn't answer object.content.save within 60 s (the ...", 504)
+
+    monkeypatch.setattr(make, "save_script", save)
+    monkeypatch.setattr(make, "find_item", lambda *a: None)
+    bench = runner.LiveBench(ctx=None, object_id="00000000-0000-0000-0000-000000000001")
+    s = generate.Script(run="r1", kind="compile", vm="mono", cases=[], source="default{state_entry(){}}")
+    o = bench.compile(s)
+    assert o.compiled is False and o.diagnostics == [runner.SAVE_UNANSWERED]
+
+    def other(*a, **k):
+        raise ApiError("something else", 500)
+
+    monkeypatch.setattr(make, "save_script", other)
+    with pytest.raises(ApiError):
+        bench.compile(s)
