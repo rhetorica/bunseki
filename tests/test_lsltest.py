@@ -190,8 +190,44 @@ def test_expr_script():
 def test_compile_script_wraps_statements():
     c = cases.Case("p", "c", "x", "compile", "integer i = llFoo();", ("mono",), compiles=False)
     assert "state_entry()" in generate.compile_script("r.1", "mono", c).source
-    c.code = "default { touch_start(integer n) { } }"
+    c.code, c.wrap = "default { touch_start(integer n) { } }", "script"
     assert generate.compile_script("r.1", "mono", c).source == c.code
+
+
+def sweep_file():
+    text = 'page = "sweep"\nvms = ["mono"]\n'
+    for i, (code, wrap) in enumerate([("integer r = llAbs(0);", "statements"), ("llBAD(0);", "statements"),
+                                      ("float f = llFrand(1.0);", "statements"),
+                                      ("touch_start(integer n)\n{\n}", "event"), ("timer()\n{\n}", "event")]):
+        text += f'[[claim]]\nid = "k{i}"\npage = "p{i}"\ntext = "t"\n[[claim.case]]\ncompile = \'\'\'{code}\'\'\'\nwrap = "{wrap}"\n'
+    return cases.parse(__import__("tomllib").loads(text))
+
+
+def test_compile_checks_are_batched_and_split():
+    cf = sweep_file()
+    assert [c.page for c in cf.cases()] == ["p0", "p1", "p2", "p3", "p4"]
+    s = generate.compile_batch("r.1", "mono", cf.cases()[3:])
+    assert "default\n{\n    state_entry()" in s.source and "touch_start(integer n)" in s.source
+    s = generate.compile_batch("r.1", "mono", cf.cases()[:3])
+    assert "c0()\n{\n    integer r = llAbs(0);\n}" in s.source and "c2()" in s.source
+
+    class Compiler(FakeBench):
+        def compile(self, script):
+            self.scripts.append(script)
+            ok = "llBAD" not in script.source
+            return runner.Outcome(ok, [] if ok else ["line 5: ERROR: Name not defined"])
+    bench = Compiler({})
+    res = runner.Runner(bench).file(cf)
+    assert [(r.page, r.verdict) for r in res] == [("p0", "pass"), ("p1", "fail"), ("p2", "pass"), ("p3", "pass"),
+                                                  ("p4", "pass")]
+    assert "Name not defined" in res[1].detail
+    assert len(bench.scripts) < 8
+
+
+def test_compile_cases_skip_the_lint():
+    cf = cases.parse(__import__("tomllib").loads(
+        'page = "llGiveMoney"\n[[claim]]\nid = "sig"\ntext = "t"\n[[claim.case]]\ncompile = "integer r = llGiveMoney(NULL_KEY, 0);"\n'))
+    generate.check(cf)
 
 
 # ---------- judging, with a fake bench ----------

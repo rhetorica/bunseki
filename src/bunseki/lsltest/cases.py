@@ -23,9 +23,13 @@ A case is one of:
   the expression should stop the script with a runtime error whose text contains that ("" for any).
 - `script`: a whole script that reports with t_result("<name>", t_i(...)) (the header's encoders), asks the runner to
   act with t_wait("touch"), and ends with t_end(). `results`: {name = expected value, ...}.
-- `compile`: a snippet (statements, or a whole script with a default state); `compiles` = true or false; `error`:
-  text the compiler's message should contain.
-Any case may set `vms` (a subset of the file's) and `timeout` (seconds).
+- `compile`: a snippet; `compiles` = true or false; `error`: text the compiler's message should contain. `wrap`
+  says what the snippet is: "statements" (the default without a default state), "event" (one event handler), or
+  "script" (a whole script; the default when it has a default state). Compile scripts are saved stopped and never
+  run. Cases expected to compile are checked many to a script (statements each in a function of their own, event
+  handlers together in one state), and a script that doesn't compile is split until the culprit is alone.
+Any case may set `vms` (a subset of the file's) and `timeout` (seconds). A claim may set `page` when a file
+gathers claims from several pages (a sweep).
 """
 
 from __future__ import annotations
@@ -62,6 +66,7 @@ class Case:
     results: dict[str, Value] = field(default_factory=dict)   # script
     compiles: bool = True          # compile
     error: str = ""                # compile: text of the compiler's message
+    wrap: str = "statements"       # compile: statements, event, script
     timeout: float = 0.0
 
     @property
@@ -73,6 +78,7 @@ class Case:
 class Claim:
     id: str
     text: str
+    page: str = ""
     untestable: str = ""
     cases: list[Case] = field(default_factory=list)
 
@@ -125,11 +131,12 @@ def parse(data: dict, path: Path = Path("<cases>")) -> CaseFile:
             fail(f"claim {i}: `id` must be unique, 1-40 letters, digits, '_', '-' or '.': {cid!r}")
         seen.add(cid)
         cw = f"claim {cid!r}"
-        _only(cl, {"id", "text", "untestable", "case"}, fail, cw)
+        _only(cl, {"id", "text", "untestable", "case", "page"}, fail, cw)
         text = cl.get("text")
         if not isinstance(text, str) or not text.strip():
             fail(f"{cw}: `text` quotes the sentence from the page")
-        claim = Claim(cid, text.strip(), _text(cl.get("untestable", ""), fail, f"{cw} untestable").strip())
+        claim = Claim(cid, text.strip(), page=_text(cl.get("page", page), fail, f"{cw} page").strip() or page,
+                      untestable=_text(cl.get("untestable", ""), fail, f"{cw} untestable").strip())
         cases = cl.get("case", [])
         if claim.untestable and cases:
             fail(f"{cw}: untestable, yet it has cases")
@@ -138,6 +145,7 @@ def parse(data: dict, path: Path = Path("<cases>")) -> CaseFile:
         ids = set()
         for j, c in enumerate(cases, 1):
             case = _case(c, cf, cid, j, fail)
+            case.page = claim.page
             if case.id in ids:
                 fail(f"{cw}: two cases named {case.id!r}")
             ids.add(case.id)
@@ -158,7 +166,7 @@ def _case(c, cf: CaseFile, claim: str, j: int, fail) -> Case:
         fail(f"{w}: give one of `expr`, `script` or `compile`")
     kind = kinds[0]
     allowed = {"id", kind, "vms", "timeout"} | {
-        "expr": {"expect", "type", "setup", "tol"}, "script": {"results"}, "compile": {"compiles", "error"}}[kind]
+        "expr": {"expect", "type", "setup", "tol"}, "script": {"results"}, "compile": {"compiles", "error", "wrap"}}[kind]
     _only(c, allowed, fail, w)
     code = _text(c[kind], fail, f"{w} {kind}")
     if not code.strip():
@@ -208,6 +216,11 @@ def _case(c, cf: CaseFile, claim: str, j: int, fail) -> Case:
             case.error = _text(c.get("error", ""), fail, f"{w} error")
             if case.error and comp:
                 fail(f"{w}: an `error` to expect, yet `compiles` is true")
+            from .generate import has_state
+            wrap = c.get("wrap", "script" if has_state(code) else "statements")
+            if wrap not in ("statements", "event", "script"):
+                fail(f"{w}: `wrap` is statements, event or script")
+            case.wrap = wrap
     except BadValue as e:
         fail(f"{w}: {e}")
     return case

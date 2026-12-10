@@ -20,6 +20,7 @@ from .values import BadValue, decode, same
 
 PREFIX = "BUNSEKI|t|"
 DEFAULT_BATCH = {"lsl2": 15, "mono": 40, "luau": 40}   # LSO scripts have 16 KB in all
+COMPILE_BATCH = 60   # compile checks per script (split when one fails)
 DEFAULT_TIMEOUT = 20.0   # seconds a script has to report everything, at least
 PER_CASE = 1.0
 
@@ -159,8 +160,7 @@ class Runner:
                 for c in mine:
                     if c.kind == "script":
                         got.append(self.script(cf, vm, c))
-                    elif c.kind == "compile":
-                        got.append(self.compile(vm, c))
+                got += self.compiles(vm, [c for c in mine if c.kind == "compile"])
             except Exception as e:   # the bench couldn't save on this VM (one the region doesn't run, say)
                 if isinstance(e, VmStopped):
                     got += e.partial
@@ -274,6 +274,34 @@ class Runner:
         else:
             verdict = "fail" if problems else "pass"
         return self._result(c, vm, verdict, expect=exp, actual=actual, detail=detail, context=ctx)
+
+    def compiles(self, vm: str, cases: list[Case]) -> list[Result]:
+        """Cases expected to compile go many to a script; one that doesn't compile is split down to the culprit."""
+        out: dict[int, Result] = {}
+        order = {id(c): i for i, c in enumerate(cases)}
+        alone = [c for c in cases if not c.compiles or c.wrap == "script"]
+        queue = deque()
+        for wrap in ("statements", "event"):
+            group = [c for c in cases if c.compiles and c.wrap == wrap]
+            queue += [group[i:i + COMPILE_BATCH] for i in range(0, len(group), COMPILE_BATCH)]
+        while queue:
+            batch = queue.popleft()
+            if len(batch) == 1:
+                alone.append(batch[0])
+                continue
+            script = generate.compile_batch(self._name(), vm, batch)
+            self.log(f"{vm}: {len(batch)} compile check(s) in script {script.run}")
+            o = self.bench.compile(script)
+            if o.compiled:
+                for c in batch:
+                    out[order[id(c)]] = self._result(c, vm, "pass", expect={"compiles": True},
+                                                     actual={"compiles": True})
+            else:
+                half = len(batch) // 2
+                queue.extendleft([batch[half:], batch[:half]])
+        for c in alone:
+            out[order[id(c)]] = self.compile(vm, c)
+        return [out[i] for i in sorted(out)]
 
     def compile(self, vm: str, c: Case) -> Result:
         o = self.bench.compile(generate.compile_script(self._name(), vm, c))

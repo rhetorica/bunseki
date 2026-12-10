@@ -50,10 +50,16 @@ def lint(code: str, allow=()) -> list[str]:
     return [f"{f} ({REFUSED[f]})" for f in found if f in REFUSED and f not in allow]
 
 
+def has_state(code: str) -> bool:
+    return bool(STATE.search(STRINGS.sub('""', COMMENTS.sub(" ", code))))
+
+
 def check(cf: CaseFile):
-    """Lint every case's text; raises LintError naming them."""
+    """Lint every case's text that will run; raises LintError naming them. Compile cases are saved stopped and never
+    run, so they may name anything."""
     bad = []
-    for text, where in [(cf.globals, "globals")] + [(c.setup + "\n" + c.code, c.ref) for c in cf.cases()]:
+    for text, where in [(cf.globals, "globals")] + [(c.setup + "\n" + c.code, c.ref) for c in cf.cases()
+                                                     if c.kind != "compile"]:
         if refused := lint(text, cf.allow):
             bad.append(f"{where}: {', '.join(refused)}")
     if bad:
@@ -95,10 +101,21 @@ def script_script(run: str, vm: str, case: Case, globals_: str = "", pace: float
 
 
 def compile_script(run: str, vm: str, case: Case) -> Script:
-    code = case.code
-    if not STATE.search(STRINGS.sub('""', COMMENTS.sub(" ", code))):
-        code = "default\n{\n    state_entry()\n    {\n" + _indent(code, 8) + "\n    }\n}\n"
-    return Script(run, "compile", vm, [case], code)
+    return compile_batch(run, vm, [case])
+
+
+def compile_batch(run: str, vm: str, cases: list[Case]) -> Script:
+    """One script checking that every snippet compiles: statements each in a function of their own (never called),
+    event handlers together in the default state; a whole script stands alone."""
+    if len(cases) == 1 and cases[0].wrap == "script":
+        return Script(run, "compile", vm, list(cases), cases[0].code)
+    funcs = [f"c{i}()\n{{\n{_indent(c.code, 4)}\n}}\n" for i, c in enumerate(cases) if c.wrap == "statements"]
+    events = [_indent(c.code, 4) for c in cases if c.wrap == "event"]
+    if any(c.wrap == "script" for c in cases):
+        raise ValueError("a whole-script compile case can't share a script")
+    if not any(re.match(r"\s*state_entry\s*\(", e) for e in events):
+        events.insert(0, "    state_entry()\n    {\n    }")
+    return Script(run, "compile", vm, list(cases), "".join(funcs) + "default\n{\n" + "\n".join(events) + "\n}\n")
 
 
 def _globals(g: str) -> str:
