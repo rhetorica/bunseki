@@ -354,3 +354,8 @@ def test_a_vm_the_bench_cant_use_is_unavailable():
     res = runner.Runner(NoLuau({f"{i}": Value("integer", i) for i in range(3)}), batch={"luau": 1}).file(cf)
     assert [(r.vm, r.verdict) for r in res] == [("mono", "pass")] * 3 + [("luau", "pass")] + [("luau", "unavailable")] * 2
     assert "listing" in res[-1].detail
+    r = runner.Runner(NoLuau({f"{i}": Value("integer", i) for i in range(3)}), batch={"luau": 1})
+    r.file(cf)
+    tried = len(r.bench.scripts) if hasattr(r.bench, "scripts") else 0
+    again = r.file(cf)   # a second file skips the VM without trying it
+    assert [v.verdict for v in again if v.vm == "luau"] == ["unavailable"] * 3 and len(r.bench.scripts) == tried + 1

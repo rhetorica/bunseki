@@ -134,6 +134,7 @@ class Runner:
         self.pace = pace
         self.log = log
         self.n = 0
+        self.unavailable: dict[str, str] = {}   # VM -> why: once a VM fails to save, later files skip it
 
     def _name(self) -> str:
         self.n += 1
@@ -148,6 +149,10 @@ class Runner:
                 out.append(Result(self.run, cf.page, claim.id, "", None, "", "untestable", detail=claim.untestable))
         for vm in vms:
             mine = [c for c in cf.cases() if vm in c.vms]
+            if vm in self.unavailable:
+                out += [self._result(c, vm, "unavailable", detail=f"couldn't run on {vm}: {self.unavailable[vm]}")
+                        for c in mine]
+                continue
             got: list[Result] = []
             try:
                 got += self.exprs(cf, vm, [c for c in mine if c.kind == "expr"])
@@ -159,6 +164,7 @@ class Runner:
             except Exception as e:   # the bench couldn't save on this VM (one the region doesn't run, say)
                 if isinstance(e, VmStopped):
                     got += e.partial
+                self.unavailable[vm] = str(e)
                 self.log(f"{vm}: stopped: {e}")
                 judged = {(r.claim, r.case) for r in got}
                 got += [self._result(c, vm, "unavailable", detail=f"couldn't run on {vm}: {e}")
