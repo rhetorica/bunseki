@@ -107,6 +107,10 @@ statistics and search honest, and it's the honest answer to "is this a program?"
 `grid.scripted_agent_flag_confirmed = true` in the config (step 4). On Linden Lab's grids nothing logs in before
 that, and `ibasho selfcheck` checks the flag in world.
 
+Ask about the flag once. When the person has said the account is flagged, take their word for it and set the
+config. Don't ask them again, and don't ask them to repeat it to another agent or session helping with the install:
+pass their answer on instead. `ibasho selfcheck` (step 6) is how to check it for yourself.
+
 **The display name and profile.** Nothing needs doing now: once in world, the agent can write its own
 (`ibasho set-profile`, the `set_profile` tool). People in Second Life click a name to open the profile and see who
 they're talking to, so it's read more than you might think; the display name is what shows over the avatar's head
