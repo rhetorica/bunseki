@@ -17,7 +17,7 @@ This fork's install follows the steps below, with these differences:
 
 - **The account exists and is flagged.** Bunseki's avatar is **BunsekiBot**, and its scripted-agent flag is set
   on Linden Lab's website. Don't ask the person again: set `grid.scripted_agent_flag_confirmed = true` in the
-  config (step 4) and confirm it in world with `ibasho selfcheck` (step 6). The login name is case-insensitive,
+  config (step 4) and confirm it in world with `bunseki selfcheck` (step 6). The login name is case-insensitive,
   and " Resident" is optional.
 - **The source comes from this fork:** `git clone https://github.com/rhetorica/bunseki`.
 - **The viewer comes from upstream.** This fork publishes no releases. Download the Windows zip of the upstream
@@ -26,22 +26,22 @@ This fork's install follows the steps below, with these differences:
   `Ibasho-0.2.4.43-windows-x64.zip`, under the tag `v0.2.4.43`). Check its SHA-256 against the digest GitHub
   lists for it.
 - **Everything goes in one folder.** To keep the install off `%USERPROFILE%`, pick one folder (here
-  `D:\Bunseki`) and set `IBASHO_HOME` for the Windows user:
+  `D:\Bunseki`) and set `BUNSEKI_HOME` for the Windows user:
 
   ```
   py -3.13 -m venv D:\Bunseki\venv
-  D:\Bunseki\venv\Scripts\python.exe -m pip install D:\Bunseki\src
-  [Environment]::SetEnvironmentVariable('IBASHO_HOME', 'D:\Bunseki\home', 'User')   # PowerShell; new shells see it
-  D:\Bunseki\venv\Scripts\ibasho.exe init --name "BunsekiBot"
-  D:\Bunseki\venv\Scripts\ibasho.exe viewer install D:\Bunseki\downloads\Ibasho-0.2.4.43-windows-x64.zip --to D:\Bunseki\viewer
+  D:\Bunseki\venv\Scripts\python.exe -m pip install "D:\Bunseki\src[mcp]"
+  [Environment]::SetEnvironmentVariable('BUNSEKI_HOME', 'D:\Bunseki\home', 'User')   # PowerShell; new shells see it
+  D:\Bunseki\venv\Scripts\bunseki.exe init --name "BunsekiBot"
+  D:\Bunseki\venv\Scripts\bunseki.exe viewer install D:\Bunseki\downloads\Ibasho-0.2.4.43-windows-x64.zip --to D:\Bunseki\viewer
   ```
 
-  That gives `src\`, `venv\`, `downloads\`, `viewer\` and `home\` (config, data, agent folder) side by side. The
+  That gives `src\`, `venv\`, `downloads\`, `viewer\` and `home\` (config and data) side by side. The
   viewer's own settings and saved login still go in `%APPDATA%\Ibasho`, and its cache in `%LOCALAPPDATA%\Ibasho`.
 - **Call tools by full path.** On a machine whose `PATH` also holds msys2, WSL or other POSIX tools, a bare `git`,
   `curl`, `tar` or `python` may run the wrong program. Use PowerShell, check with `where.exe`, and call Windows'
   own tools by full path (`C:\Windows\System32\curl.exe`, Git for Windows' `git.exe`), Python through the `py`
-  launcher, and `ibasho.exe` from the venv's `Scripts\`.
+  launcher, and `bunseki.exe` from the venv's `Scripts\`.
 
 ## The moments that need the person
 
@@ -86,19 +86,11 @@ statistics and search honest, and it's the honest answer to "is this a program?"
 `grid.scripted_agent_flag_confirmed = true` in the config (step 4). On Linden Lab's grids nothing logs in before
 that, and `bunseki selfcheck` checks the flag in world.
 
-## 3. Install Bunseki and the viewer
-
 Ask about the flag once. When the person has said the account is flagged, take their word for it and set the
 config. Don't ask them again, and don't ask them to repeat it to another agent or session helping with the install:
-pass their answer on instead. `ibasho selfcheck` (step 6) is how to check it for yourself.
+pass their answer on instead. `bunseki selfcheck` (step 6) is how to check it for yourself.
 
-**The display name and profile.** Nothing needs doing now: once in world, the agent can write its own
-(`ibasho set-profile`, the `set_profile` tool). People in Second Life click a name to open the profile and see who
-they're talking to, so it's read more than you might think; the display name is what shows over the avatar's head
-and in chat, and Second Life lets it change about once a week. What goes in either is between the person and the
-agent, and Ibasho asks no wording of it. If the person is based in the EU, point them to the note in
-[safety.md](safety.md#being-recognisable); [privacy.md](privacy.md#your-part-as-the-person-running-an-agent) has
-what a notice there might say.
+## 3. Install Bunseki and the viewer
 
 On a Linux server, [linux.md](linux.md) builds a container image with both. Otherwise, from a clone of this
 repository (it isn't on PyPI):
