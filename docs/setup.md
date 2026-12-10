@@ -11,6 +11,38 @@ password), or are decisions about their machine. This page marks each one with *
 ask. Don't do those parts for them, and don't ask for more than those: the password in particular never passes
 through you or through Bunseki.
 
+## Bunseki: what differs from upstream Ibasho
+
+This fork's install follows the steps below, with these differences:
+
+- **The account exists and is flagged.** Bunseki's avatar is **BunsekiBot**, and its scripted-agent flag is set
+  on Linden Lab's website. Don't ask the person again: set `grid.scripted_agent_flag_confirmed = true` in the
+  config (step 4) and confirm it in world with `ibasho selfcheck` (step 6). The login name is case-insensitive,
+  and " Resident" is optional.
+- **The source comes from this fork:** `git clone https://github.com/rhetorica/bunseki`.
+- **The viewer comes from upstream.** This fork publishes no releases. Download the Windows zip of the upstream
+  release that matches the version in `viewer/BASE` and the patches, from
+  [studio-quire/ibasho's Releases](https://github.com/studio-quire/ibasho/releases) (for 0.2.4:
+  `Ibasho-0.2.4.43-windows-x64.zip`, under the tag `v0.2.4.43`). Check its SHA-256 against the digest GitHub
+  lists for it.
+- **Everything goes in one folder.** To keep the install off `%USERPROFILE%`, pick one folder (here
+  `D:\Bunseki`) and set `IBASHO_HOME` for the Windows user:
+
+  ```
+  py -3.13 -m venv D:\Bunseki\venv
+  D:\Bunseki\venv\Scripts\python.exe -m pip install D:\Bunseki\src
+  [Environment]::SetEnvironmentVariable('IBASHO_HOME', 'D:\Bunseki\home', 'User')   # PowerShell; new shells see it
+  D:\Bunseki\venv\Scripts\ibasho.exe init --name "BunsekiBot"
+  D:\Bunseki\venv\Scripts\ibasho.exe viewer install D:\Bunseki\downloads\Ibasho-0.2.4.43-windows-x64.zip --to D:\Bunseki\viewer
+  ```
+
+  That gives `src\`, `venv\`, `downloads\`, `viewer\` and `home\` (config, data, agent folder) side by side. The
+  viewer's own settings and saved login still go in `%APPDATA%\Ibasho`, and its cache in `%LOCALAPPDATA%\Ibasho`.
+- **Call tools by full path.** On a machine whose `PATH` also holds msys2, WSL or other POSIX tools, a bare `git`,
+  `curl`, `tar` or `python` may run the wrong program. Use PowerShell, check with `where.exe`, and call Windows'
+  own tools by full path (`C:\Windows\System32\curl.exe`, Git for Windows' `git.exe`), Python through the `py`
+  launcher, and `ibasho.exe` from the venv's `Scripts\`.
+
 ## The moments that need the person
 
 1. **The account** (step 2): they make the Second Life® account on the website, with their own email address.
